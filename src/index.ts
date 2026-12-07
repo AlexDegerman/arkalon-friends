@@ -4,3 +4,5 @@ export type {
   FriendStatus,
   FriendActions
 } from './types'
+
+export { FriendList } from './FriendList'
