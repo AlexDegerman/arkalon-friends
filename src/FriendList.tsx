@@ -5,8 +5,9 @@ import type { Friend, FriendRequest, FriendActions } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
 import { FriendMenu } from './FriendMenu'
+import { BlockedList } from './BlockedList'
 
-type Tab = 'friends' | 'pending'
+type Tab = 'friends' | 'pending' | 'blocked'
 
 type FriendListProps = FriendActions & {
   className?: string
@@ -21,28 +22,36 @@ export function FriendList({
   cancelRequest,
   blockUser,
   reportUser,
+  unblockUser,
+  getBlocked,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
   const [friends, setFriends] = useState<Friend[]>([])
   const [incoming, setIncoming] = useState<FriendRequest[]>([])
   const [outgoing, setOutgoing] = useState<FriendRequest[]>([])
+  const [blocked, setBlocked] = useState<Friend[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   const refresh = useCallback(async () => {
-    setLoading(true)
     try {
-      const [friendList, pending] = await Promise.all([
+      const [friendList, pending, blockedList] = await Promise.all([
         getFriends(),
-        getPending()
+        getPending(),
+        getBlocked()
       ])
       setFriends(friendList)
       setIncoming(pending.incoming)
       setOutgoing(pending.outgoing)
+      setBlocked(blockedList)
+      setError(false)
+    } catch {
+      setError(true)
     } finally {
       setLoading(false)
     }
-  }, [getFriends, getPending])
+  }, [getFriends, getPending, getBlocked])
 
   useEffect(() => {
     refresh()
@@ -65,6 +74,16 @@ export function FriendList({
 
   const handleCancel = async (requestId: string) => {
     await cancelRequest(requestId)
+    await refresh()
+  }
+
+  const handleUnblock = async (coreId: string) => {
+    await unblockUser(coreId)
+    await refresh()
+  }
+
+  const handleRetry = async () => {
+    setLoading(true)
     await refresh()
   }
 
@@ -96,12 +115,37 @@ export function FriendList({
         >
           Pending{pendingCount > 0 ? ` (${pendingCount})` : ''}
         </button>
+        <button
+          onClick={() => setTab('blocked')}
+          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
+            tab === 'blocked'
+              ? 'bg-surface-card text-text-primary'
+              : 'text-text-muted hover:text-text-primary'
+          }`}
+        >
+          Blocked
+        </button>
       </div>
 
       {/* Content */}
       {loading ? (
         <div className="text-text-muted text-sm text-center py-8">
           Loading...
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-2 py-8 text-center"
+        >
+          <span className="text-sm text-status-fail">
+            Could not load your friends.
+          </span>
+          <button
+            onClick={handleRetry}
+            className="text-xs font-medium text-text-primary hover:underline px-2 py-1"
+          >
+            Retry
+          </button>
         </div>
       ) : tab === 'friends' ? (
         <div className="flex flex-col gap-2">
@@ -133,6 +177,8 @@ export function FriendList({
             ))
           )}
         </div>
+      ) : tab === 'blocked' ? (
+        <BlockedList blocked={blocked} onUnblock={handleUnblock} />
       ) : (
         <div className="flex flex-col gap-4">
           {/* Incoming */}
