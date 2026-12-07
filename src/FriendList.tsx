@@ -169,7 +169,7 @@ export function FriendList({
         <div className="flex flex-col gap-2">
           {friends.length === 0 ? (
             <div className="text-text-muted text-sm text-center py-8">
-              No friends yet. Search by Short ID to add someone.
+              No friends yet. Add someone by Short ID or nickname.
             </div>
           ) : (
             friends.map((friend) => (

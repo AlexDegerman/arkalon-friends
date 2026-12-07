@@ -55,9 +55,9 @@ export function FriendSearch({
           type="text"
           value={shortId}
           onChange={(e) => setShortId(e.target.value)}
-          maxLength={10}
-          placeholder="Enter Short ID"
-          aria-label="Friend Short ID"
+          maxLength={40}
+          placeholder="Short ID or nickname"
+          aria-label="Friend Short ID or nickname"
           autoComplete="off"
           className="min-w-0 flex-1 rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline"
         />
