@@ -1,5 +1,5 @@
 {
-  "name": "@arkalon/friends",
+  "name": "@alexdegerman/arkalonfriends",
   "version": "0.1.0",
   "description": "Shared friend list UI components for the Arkalon ecosystem",
   "main": "dist/index.js",

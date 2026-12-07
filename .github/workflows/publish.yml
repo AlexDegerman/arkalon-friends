@@ -19,7 +19,7 @@ jobs:
           node-version: 24
           cache: npm
           registry-url: https://npm.pkg.github.com
-          scope: '@arkalon'
+          scope: '@alexdegerman'
 
       - run: npm ci
 

@@ -1,6 +1,6 @@
 # Arkalon Friends
 
-A shared friend list UI package for the Arkalon ecosystem, installed as `@arkalon/friends` via GitHub Packages. It gives every app the same friend list, chat and moderation features with a single import, while the Network hub owns all friend data and logic.
+A shared friend list UI package for the Arkalon ecosystem, installed as `@alexdegerman/arkalonfriends` via GitHub Packages. It gives every app the same friend list, chat and moderation features with a single import, while the Network hub owns all friend data and logic.
 
 **Part of:** [Arkalon Network](https://network.rpsleague.fi)
 
@@ -10,7 +10,7 @@ A shared friend list UI package for the Arkalon ecosystem, installed as `@arkalo
 | --- | --- |
 | Role | Solo creator: design, direction, testing, deployment and operations. The code is LLM generated. |
 | Stack | React 19, TypeScript, Tailwind CSS v4, tsup |
-| Package | `@arkalon/friends` on GitHub Packages (npm), CJS + ESM with TypeScript declarations |
+| Package | `@alexdegerman/arkalonfriends` on GitHub Packages (npm), CJS + ESM with TypeScript declarations |
 | Architecture | UI components live in this package. Friend data, logic and all mutations run on the Network hub through secret-protected internal APIs. Satellite apps pass Server Actions as props. |
 | Status | In development, ships with the first app that integrates it |
 | AI use | Code is LLM generated, described in How this was built |
@@ -38,7 +38,7 @@ One install gives any Arkalon app a full friend system. The package exports them
 ```mermaid
 graph TD
     App([Satellite App])
-    Package[@arkalon/friends]
+    Package[@alexdegerman/arkalonfriends]
     Hub[Arkalon Network Hub]
     DB[(PostgreSQL 17)]
 
