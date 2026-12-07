@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { Friend, FriendRequest, FriendActions } from './types'
 import { FriendSearch } from './FriendSearch'
+import { FriendRequestCard } from './FriendRequestCard'
 
 type Tab = 'friends' | 'pending'
 
@@ -127,33 +128,12 @@ export function FriendList({
                 Incoming
               </span>
               {incoming.map((req) => (
-                <div
+                <FriendRequestCard
                   key={req.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-surface-card"
-                >
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium text-text-primary">
-                      {req.from.nickname}
-                    </span>
-                    <span className="text-xs text-text-muted">
-                      {req.from.shortId}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleRespond(req.id, true)}
-                      className="text-xs font-medium text-status-success hover:underline px-2 py-1"
-                    >
-                      Accept
-                    </button>
-                    <button
-                      onClick={() => handleRespond(req.id, false)}
-                      className="text-xs text-text-muted hover:text-status-fail transition-colors px-2 py-1"
-                    >
-                      Decline
-                    </button>
-                  </div>
-                </div>
+                  request={req}
+                  direction="incoming"
+                  onRespond={handleRespond}
+                />
               ))}
             </div>
           )}
@@ -165,20 +145,11 @@ export function FriendList({
                 Outgoing
               </span>
               {outgoing.map((req) => (
-                <div
+                <FriendRequestCard
                   key={req.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-surface-card"
-                >
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium text-text-primary">
-                      {req.to.nickname}
-                    </span>
-                    <span className="text-xs text-text-muted">
-                      {req.to.shortId}
-                    </span>
-                  </div>
-                  <span className="text-xs text-text-muted">Waiting...</span>
-                </div>
+                  request={req}
+                  direction="outgoing"
+                />
               ))}
             </div>
           )}

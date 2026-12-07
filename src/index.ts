@@ -7,3 +7,4 @@ export type {
 
 export { FriendList } from './FriendList'
 export { FriendSearch } from './FriendSearch'
+export { FriendRequestCard } from './FriendRequestCard'
