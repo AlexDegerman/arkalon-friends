@@ -14,6 +14,21 @@ export type FriendRequest = {
   createdAt: string
 }
 
+export const REPORT_REASONS = [
+  'harassment',
+  'spam',
+  'inappropriate_name',
+  'cheating',
+  'other'
+] as const
+
+export type ReportReason = (typeof REPORT_REASONS)[number]
+
+export type ReportResult = {
+  success: boolean
+  error?: string
+}
+
 export type FriendActions = {
   getFriends: () => Promise<Friend[]>
   getPending: () => Promise<{
@@ -25,4 +40,13 @@ export type FriendActions = {
   ) => Promise<{ success: boolean; error?: string }>
   respondToRequest: (requestId: string, accept: boolean) => Promise<void>
   removeFriend: (coreId: string) => Promise<void>
+  cancelRequest: (requestId: string) => Promise<void>
+  blockUser: (coreId: string) => Promise<void>
+  unblockUser: (coreId: string) => Promise<void>
+  getBlocked: () => Promise<Friend[]>
+  reportUser: (
+    coreId: string,
+    reason: ReportReason,
+    details: string
+  ) => Promise<ReportResult>
 }
