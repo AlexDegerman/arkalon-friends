@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import type { Friend, FriendRequest, FriendActions } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
+import { FriendMenu } from './FriendMenu'
 
 type Tab = 'friends' | 'pending'
 
@@ -17,6 +18,9 @@ export function FriendList({
   sendRequest,
   respondToRequest,
   removeFriend,
+  cancelRequest,
+  blockUser,
+  reportUser,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -51,6 +55,16 @@ export function FriendList({
 
   const handleRemove = async (coreId: string) => {
     await removeFriend(coreId)
+    await refresh()
+  }
+
+  const handleBlock = async (coreId: string) => {
+    await blockUser(coreId)
+    await refresh()
+  }
+
+  const handleCancel = async (requestId: string) => {
+    await cancelRequest(requestId)
     await refresh()
   }
 
@@ -109,12 +123,12 @@ export function FriendList({
                     {friend.shortId}
                   </span>
                 </div>
-                <button
-                  onClick={() => handleRemove(friend.coreId)}
-                  className="text-xs text-text-muted hover:text-status-fail transition-colors px-2 py-1"
-                >
-                  Remove
-                </button>
+                <FriendMenu
+                  friend={friend}
+                  onRemove={handleRemove}
+                  onBlock={handleBlock}
+                  onReport={reportUser}
+                />
               </div>
             ))
           )}
@@ -133,6 +147,8 @@ export function FriendList({
                   request={req}
                   direction="incoming"
                   onRespond={handleRespond}
+                  onBlock={handleBlock}
+                  onReport={reportUser}
                 />
               ))}
             </div>
@@ -149,6 +165,7 @@ export function FriendList({
                   key={req.id}
                   request={req}
                   direction="outgoing"
+                  onCancel={handleCancel}
                 />
               ))}
             </div>

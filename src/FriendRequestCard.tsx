@@ -1,18 +1,29 @@
 'use client'
 
 import { memo } from 'react'
-import type { FriendRequest } from './types'
+import { FriendMenu } from './FriendMenu'
+import type { FriendRequest, ReportReason, ReportResult } from './types'
 
 type FriendRequestCardProps = {
   request: FriendRequest
   direction: 'incoming' | 'outgoing'
   onRespond?: (requestId: string, accept: boolean) => void
+  onCancel?: (requestId: string) => void
+  onBlock?: (coreId: string) => Promise<void>
+  onReport?: (
+    coreId: string,
+    reason: ReportReason,
+    details: string
+  ) => Promise<ReportResult>
 }
 
 function FriendRequestCardBase({
   request,
   direction,
-  onRespond
+  onRespond,
+  onCancel,
+  onBlock,
+  onReport
 }: FriendRequestCardProps) {
   const person = direction === 'incoming' ? request.from : request.to
 
@@ -38,9 +49,22 @@ function FriendRequestCardBase({
           >
             Decline
           </button>
+          {onBlock && onReport && (
+            <FriendMenu friend={person} onBlock={onBlock} onReport={onReport} />
+          )}
         </div>
       ) : (
-        <span className="text-xs text-text-muted">Waiting</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-text-muted">Waiting</span>
+          {onCancel && (
+            <button
+              onClick={() => onCancel(request.id)}
+              className="text-xs text-text-muted hover:text-status-fail transition-colors px-2 py-1"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
