@@ -6,3 +6,4 @@ export type {
 } from './types'
 
 export { FriendList } from './FriendList'
+export { FriendSearch } from './FriendSearch'

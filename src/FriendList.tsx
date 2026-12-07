@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import type { Friend, FriendRequest, FriendActions } from './types'
+import { FriendSearch } from './FriendSearch'
 
 type Tab = 'friends' | 'pending'
 
@@ -56,6 +57,8 @@ export function FriendList({
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
+      <FriendSearch sendRequest={sendRequest} onSent={refresh} />
+
       {/* Tabs */}
       <div className="flex gap-1 p-1 rounded-lg bg-bg-elevated">
         <button
