@@ -50,3 +50,26 @@ export type FriendActions = {
     details: string
   ) => Promise<ReportResult>
 }
+
+export type ChatMessage = {
+  id: string
+  senderId: string
+  body: string
+  createdAt: string
+}
+
+export type ChatHistory = {
+  allowed: boolean
+  messages: ChatMessage[]
+}
+
+export type ChatSendResult = {
+  success: boolean
+  error?: string
+  message?: ChatMessage
+}
+
+export type ChatActions = {
+  getMessages: (coreId: string, afterId?: string) => Promise<ChatHistory>
+  sendMessage: (coreId: string, body: string) => Promise<ChatSendResult>
+}

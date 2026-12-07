@@ -1,17 +1,19 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import type { Friend, FriendRequest, FriendActions } from './types'
+import type { Friend, FriendRequest, FriendActions, ChatActions } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
 import { FriendMenu } from './FriendMenu'
 import { BlockedList } from './BlockedList'
+import { ChatWindow } from './ChatWindow'
 
 type Tab = 'friends' | 'pending' | 'blocked'
 
-type FriendListProps = FriendActions & {
-  className?: string
-}
+type FriendListProps = FriendActions &
+  Partial<ChatActions> & {
+    className?: string
+  }
 
 export function FriendList({
   getFriends,
@@ -24,6 +26,8 @@ export function FriendList({
   reportUser,
   unblockUser,
   getBlocked,
+  getMessages,
+  sendMessage,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -33,6 +37,7 @@ export function FriendList({
   const [blocked, setBlocked] = useState<Friend[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [chatWith, setChatWith] = useState<Friend | null>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -88,6 +93,19 @@ export function FriendList({
   }
 
   const pendingCount = incoming.length + outgoing.length
+
+  if (chatWith && getMessages && sendMessage) {
+    return (
+      <div className={className}>
+        <ChatWindow
+          friend={chatWith}
+          getMessages={getMessages}
+          sendMessage={sendMessage}
+          onClose={() => setChatWith(null)}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
@@ -167,12 +185,22 @@ export function FriendList({
                     {friend.shortId}
                   </span>
                 </div>
-                <FriendMenu
-                  friend={friend}
-                  onRemove={handleRemove}
-                  onBlock={handleBlock}
-                  onReport={reportUser}
-                />
+                <div className="flex items-center gap-1">
+                  {getMessages && sendMessage && (
+                    <button
+                      onClick={() => setChatWith(friend)}
+                      className="text-xs font-medium text-text-primary hover:underline px-2 py-1"
+                    >
+                      Chat
+                    </button>
+                  )}
+                  <FriendMenu
+                    friend={friend}
+                    onRemove={handleRemove}
+                    onBlock={handleBlock}
+                    onReport={reportUser}
+                  />
+                </div>
               </div>
             ))
           )}
