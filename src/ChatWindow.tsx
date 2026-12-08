@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ChatActions, ChatMessage, Friend, FriendActions } from './types'
+import { formatTime } from './format'
 
 const POLL_MS = 4000
 const MAX_MESSAGES = 200
@@ -13,13 +14,6 @@ type ChatWindowProps = ChatActions & {
   friend: Friend
   markRead?: FriendActions['markRead']
   onClose: () => void
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit'
-  })
 }
 
 export function ChatWindow({
