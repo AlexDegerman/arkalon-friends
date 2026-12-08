@@ -12,6 +12,8 @@ import { MutualAppBadges } from './MutualAppBadges'
 import { UnreadBadge } from './UnreadBadge'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 
+const LIST_POLL_MS = 30000
+
 type Tab = 'friends' | 'pending' | 'blocked'
 
 type FriendListProps = FriendActions &
@@ -57,36 +59,54 @@ export function FriendList({
     onPendingCountRef.current = onPendingCount
   }, [onPendingCount])
 
-  const refresh = useCallback(async () => {
-    try {
-      const [friendResult, pending, blockedList] = await Promise.all([
-        getFriends(),
-        getPending(),
-        getBlocked()
-      ])
-      setFriends(friendResult.friends)
-      setMeta(friendResult.meta)
-      setIncoming(pending.incoming)
-      setOutgoing(pending.outgoing)
-      setBlocked(blockedList)
-      setError(false)
-      if (onPendingCountRef.current) {
-        getPendingCount()
-          .catch(() => pending.incoming.length)
-          .then((count) => onPendingCountRef.current?.(count))
+  const refresh = useCallback(
+    async (silent = false) => {
+      try {
+        const [friendResult, pending, blockedList] = await Promise.all([
+          getFriends(),
+          getPending(),
+          getBlocked()
+        ])
+        setFriends(friendResult.friends)
+        setMeta(friendResult.meta)
+        setIncoming(pending.incoming)
+        setOutgoing(pending.outgoing)
+        setBlocked(blockedList)
+        setError(false)
+        if (onPendingCountRef.current) {
+          getPendingCount()
+            .catch(() => pending.incoming.length)
+            .then((count) => onPendingCountRef.current?.(count))
+        }
+      } catch {
+        if (!silent) setError(true)
+      } finally {
+        setLoading(false)
       }
-    } catch {
-      setError(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [getFriends, getPending, getBlocked, getPendingCount])
+    },
+    [getFriends, getPending, getBlocked, getPendingCount]
+  )
 
   useEffect(() => {
     refresh()
   }, [refresh])
 
   usePresenceHeartbeat(reportPresence)
+
+  useEffect(() => {
+    if (chatWith) return
+
+    const poll = () => {
+      if (!document.hidden) refresh(true)
+    }
+    const timer = setInterval(poll, LIST_POLL_MS)
+    document.addEventListener('visibilitychange', poll)
+
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', poll)
+    }
+  }, [chatWith, refresh])
 
   const handleRespond = async (requestId: string, accept: boolean) => {
     await respondToRequest(requestId, accept)

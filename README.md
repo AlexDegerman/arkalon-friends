@@ -36,6 +36,7 @@ One install gives any Arkalon app a full friend system. The package exports them
 | Friend limit | Current friend count against the limit |
 | Friend notes | Private note per friend, 200 character limit |
 | Pending count | Optional `onPendingCount` callback for a navigation badge |
+| Live updates | The list reloads every 30 seconds and when the tab becomes visible again |
 
 ---
 
