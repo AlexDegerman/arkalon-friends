@@ -7,6 +7,7 @@ import { FriendRequestCard } from './FriendRequestCard'
 import { FriendMenu } from './FriendMenu'
 import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
+import { PresenceDot, PresenceLabel } from './Presence'
 
 type Tab = 'friends' | 'pending' | 'blocked'
 
@@ -175,17 +176,19 @@ export function FriendList({
             friends.map((friend) => (
               <div
                 key={friend.coreId}
-                className="flex items-center justify-between p-3 rounded-lg bg-surface-card"
+                className="flex items-center justify-between gap-2 p-3 rounded-lg bg-surface-card"
               >
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium text-text-primary">
-                    {friend.nickname}
+                <div className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-text-primary">
+                    <PresenceDot presence={friend.presence} />
+                    <span className="truncate">{friend.nickname}</span>
                   </span>
                   <span className="text-xs text-text-muted">
                     {friend.shortId}
                   </span>
+                  <PresenceLabel presence={friend.presence} />
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   {getMessages && sendMessage && (
                     <button
                       onClick={() => setChatWith(friend)}

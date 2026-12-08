@@ -57,6 +57,18 @@ Design decisions:
 
 ---
 
+## Theme tokens
+
+The package uses the shared `--color-*` tokens of the host app. The away presence dot reads one extra token, with amber (`#f59e0b`) as the fallback:
+
+```css
+--color-status-away: var(--status-away, #f59e0b);
+```
+
+Define `--status-away` in the host app to override the color.
+
+---
+
 ## Package structure
 
 | Export | What it is |
