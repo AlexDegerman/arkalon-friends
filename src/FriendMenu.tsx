@@ -195,8 +195,9 @@ export function FriendMenu({
           confirmLabel="Block"
           destructive
           onConfirm={async () => {
-            await onBlock(friend.coreId)
-            closeDialog()
+            const result = await runAction(() => onBlock(friend.coreId))
+            if (result.success) closeDialog()
+            return result
           }}
           onCancel={closeDialog}
         />
