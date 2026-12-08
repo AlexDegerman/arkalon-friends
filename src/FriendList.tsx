@@ -12,6 +12,7 @@ import { RequestsBanner } from './RequestsBanner'
 import { RequestsView } from './RequestsView'
 import { ChatWindow } from './ChatWindow'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
+import { refreshFriendsSummary, useFriendsSummary } from './useFriendsSummary'
 import { runAction } from './runAction'
 import { getAppDisplayName } from './appNames'
 import { groupFriends } from './groupFriends'
@@ -64,6 +65,7 @@ export function FriendList({
   markRead,
   setNote,
   reportPresence,
+  getSummary,
   app,
   variant = 'page',
   className = ''
@@ -109,6 +111,7 @@ export function FriendList({
   }, [refresh])
 
   usePresenceHeartbeat(reportPresence)
+  useFriendsSummary(getSummary)
 
   useEffect(() => {
     const poll = () => {
@@ -146,39 +149,44 @@ export function FriendList({
     />
   )
 
+  const settle = async () => {
+    await refresh()
+    void refreshFriendsSummary()
+  }
+
   const handleRespond = async (requestId: string, accept: boolean) => {
     const result = await runAction(() => respondToRequest(requestId, accept))
-    await refresh()
+    await settle()
     return result
   }
 
   const handleRemove = async (coreId: string) => {
     const result = await runAction(() => removeFriend(coreId))
-    await refresh()
+    await settle()
     return result
   }
 
   const handleBlock = async (coreId: string) => {
     const result = await runAction(() => blockUser(coreId))
-    await refresh()
+    await settle()
     return result
   }
 
   const handleCancel = async (requestId: string) => {
     const result = await runAction(() => cancelRequest(requestId))
-    await refresh()
+    await settle()
     return result
   }
 
   const handleUnblock = async (coreId: string) => {
     const result = await runAction(() => unblockUser(coreId))
-    await refresh()
+    await settle()
     return result
   }
 
   const handleSend = async (shortId: string) => {
     const result = await sendRequest(shortId)
-    if (result.success) await refresh(true)
+    if (result.success) await settle()
     return result
   }
 
