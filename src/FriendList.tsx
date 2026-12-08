@@ -4,12 +4,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend, FriendsMeta } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
-import { FriendMenu } from './FriendMenu'
+import { FriendRow } from './FriendRow'
 import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
-import { PresenceDot, PresenceLine } from './Presence'
-import { MutualAppBadges } from './MutualAppBadges'
-import { UnreadBadge } from './UnreadBadge'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 import { runAction } from './runAction'
 
@@ -248,46 +245,17 @@ export function FriendList({
             </div>
           ) : (
             friends.map((friend) => (
-              <div
+              <FriendRow
                 key={friend.coreId}
-                className="flex items-center justify-between gap-2 p-3 rounded-lg bg-surface-card"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-text-primary">
-                    <PresenceDot presence={friend.presence} />
-                    <span className="truncate">{friend.nickname}</span>
-                  </span>
-                  <span className="text-xs text-text-muted">
-                    {friend.shortId}
-                  </span>
-                  <PresenceLine presence={friend.presence} />
-                  <MutualAppBadges apps={friend.mutualApps} />
-                  {friend.note && (
-                    <span className="truncate text-xs text-text-muted">
-                      {friend.note}
-                    </span>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <UnreadBadge count={friend.unreadCount} />
-                  {getMessages && sendMessage && (
-                    <button
-                      onClick={() => setChatWith(friend)}
-                      className="text-xs font-medium text-text-primary hover:underline px-2 py-1"
-                    >
-                      Chat
-                    </button>
-                  )}
-                  <FriendMenu
-                    friend={friend}
-                    note={friend.note}
-                    onSetNote={handleSetNote}
-                    onRemove={handleRemove}
-                    onBlock={handleBlock}
-                    onReport={reportUser}
-                  />
-                </div>
-              </div>
+                friend={friend}
+                selected={chatWith?.coreId === friend.coreId}
+                chatEnabled={Boolean(getMessages && sendMessage)}
+                onOpen={setChatWith}
+                onSetNote={handleSetNote}
+                onRemove={handleRemove}
+                onBlock={handleBlock}
+                onReport={reportUser}
+              />
             ))
           )}
         </div>
