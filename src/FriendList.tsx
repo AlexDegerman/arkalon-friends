@@ -17,6 +17,7 @@ type Tab = 'friends' | 'pending' | 'blocked'
 type FriendListProps = FriendActions &
   Partial<ChatActions> & {
     className?: string
+    onPendingCount?: (count: number) => void
   }
 
 export function FriendList({
@@ -35,6 +36,8 @@ export function FriendList({
   markRead,
   setNote,
   reportPresence,
+  getPendingCount,
+  onPendingCount,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -47,6 +50,12 @@ export function FriendList({
   const [error, setError] = useState(false)
   const [chatWith, setChatWith] = useState<Friend | null>(null)
   const markReadRef = useRef<Promise<void>>(Promise.resolve())
+  // Held in a ref so an inline callback does not retrigger refresh
+  const onPendingCountRef = useRef(onPendingCount)
+
+  useEffect(() => {
+    onPendingCountRef.current = onPendingCount
+  }, [onPendingCount])
 
   const refresh = useCallback(async () => {
     try {
@@ -61,12 +70,17 @@ export function FriendList({
       setOutgoing(pending.outgoing)
       setBlocked(blockedList)
       setError(false)
+      if (onPendingCountRef.current) {
+        getPendingCount()
+          .catch(() => pending.incoming.length)
+          .then((count) => onPendingCountRef.current?.(count))
+      }
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [getFriends, getPending, getBlocked])
+  }, [getFriends, getPending, getBlocked, getPendingCount])
 
   useEffect(() => {
     refresh()
