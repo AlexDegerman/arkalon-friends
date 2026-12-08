@@ -32,6 +32,7 @@ export function FriendList({
   getMessages,
   sendMessage,
   markRead,
+  setNote,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -92,6 +93,16 @@ export function FriendList({
   const handleUnblock = async (coreId: string) => {
     await unblockUser(coreId)
     await refresh()
+  }
+
+  const handleSetNote = async (coreId: string, note: string) => {
+    const result = await setNote(coreId, note)
+    if (result.success) {
+      setFriends((prev) =>
+        prev.map((f) => (f.coreId === coreId ? { ...f, note } : f))
+      )
+    }
+    return result
   }
 
   const handleRetry = async () => {
@@ -221,6 +232,11 @@ export function FriendList({
                   </span>
                   <PresenceLabel presence={friend.presence} />
                   <MutualAppBadges apps={friend.mutualApps} />
+                  {friend.note && (
+                    <span className="truncate text-xs text-text-muted">
+                      {friend.note}
+                    </span>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <UnreadBadge count={friend.unreadCount} />
@@ -234,6 +250,8 @@ export function FriendList({
                   )}
                   <FriendMenu
                     friend={friend}
+                    note={friend.note}
+                    onSetNote={handleSetNote}
                     onRemove={handleRemove}
                     onBlock={handleBlock}
                     onReport={reportUser}

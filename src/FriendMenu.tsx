@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { REPORT_REASONS } from './types'
-import type { Friend, ReportReason, ReportResult } from './types'
+import type { Friend, NoteResult, ReportReason, ReportResult } from './types'
+import { FriendNote } from './FriendNote'
 
 const REASON_LABELS: Record<ReportReason, string> = {
   harassment: 'Harassment',
@@ -15,8 +16,12 @@ const REASON_LABELS: Record<ReportReason, string> = {
 
 type ActiveDialog = 'remove' | 'block' | 'report' | 'reported' | null
 
+const NOTE_ERROR_MS = 3000
+
 type FriendMenuProps = {
   friend: Friend
+  note?: string
+  onSetNote?: (coreId: string, note: string) => Promise<NoteResult>
   onRemove?: (coreId: string) => Promise<void>
   onBlock: (coreId: string) => Promise<void>
   onReport: (
@@ -31,6 +36,8 @@ const MENU_ITEM_CLASS =
 
 export function FriendMenu({
   friend,
+  note = '',
+  onSetNote,
   onRemove,
   onBlock,
   onReport
@@ -40,7 +47,14 @@ export function FriendMenu({
   const [reason, setReason] = useState<ReportReason>('harassment')
   const [details, setDetails] = useState('')
   const [reportError, setReportError] = useState<string | null>(null)
+  const [noteError, setNoteError] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!noteError) return
+    const timer = setTimeout(() => setNoteError(null), NOTE_ERROR_MS)
+    return () => clearTimeout(timer)
+  }, [noteError])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -67,6 +81,19 @@ export function FriendMenu({
   }
 
   const closeDialog = () => setDialog(null)
+
+  const saveNote = async (value: string) => {
+    if (!onSetNote) return false
+    setNoteError(null)
+    try {
+      const result = await onSetNote(friend.coreId, value)
+      if (result.success) return true
+      setNoteError(result.error ?? 'Could not save note')
+    } catch {
+      setNoteError('Could not save note')
+    }
+    return false
+  }
 
   const submitReport = async () => {
     setReportError(null)
@@ -98,35 +125,50 @@ export function FriendMenu({
 
       {menuOpen && (
         <div
-          role="menu"
-          className="absolute right-0 z-10 mt-1 w-40 rounded-md border border-border-default bg-bg-elevated p-1"
+          className={`absolute right-0 z-10 mt-1 rounded-md border border-border-default bg-bg-elevated p-1 ${
+            onSetNote ? 'w-56' : 'w-40'
+          }`}
         >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => openDialog('report')}
-            className={MENU_ITEM_CLASS}
-          >
-            Report
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => openDialog('block')}
-            className={MENU_ITEM_CLASS}
-          >
-            Block
-          </button>
-          {onRemove && (
+          {onSetNote && (
+            <FriendNote note={note} error={noteError} onSave={saveNote} />
+          )}
+          <div role="menu">
             <button
               type="button"
               role="menuitem"
-              onClick={() => openDialog('remove')}
+              onClick={() => openDialog('report')}
               className={MENU_ITEM_CLASS}
             >
-              Remove friend
+              Report
             </button>
-          )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => openDialog('block')}
+              className={MENU_ITEM_CLASS}
+            >
+              Block
+            </button>
+            {onRemove && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => openDialog('remove')}
+                className={MENU_ITEM_CLASS}
+              >
+                Remove friend
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!menuOpen && noteError && (
+        <div
+          role="alert"
+          className="absolute right-0 z-10 mt-1 w-56 rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-xs text-status-fail"
+        >
+          {noteError}
         </div>
       )}
 
