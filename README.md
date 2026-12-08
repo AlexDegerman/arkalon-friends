@@ -30,6 +30,12 @@ One install gives any Arkalon app a full friend system. The package exports them
 | Block and unblock | Blocks are invisible to the blocked player, with a dedicated Blocked tab for management |
 | Report | Reason selector (harassment, spam, inappropriate name, cheating, other) with optional details, rate limited server-side |
 | Private chat | Friends-only messaging with polling, 500 character limit, pause when tab is hidden |
+| Presence | Online, away or offline dot per friend, with the app they are in |
+| Mutual apps | Badges for the Arkalon apps both players use |
+| Unread messages | Dot or count on the friend row, cleared by opening the chat |
+| Friend limit | Current friend count against the limit |
+| Friend notes | Private note per friend, 200 character limit |
+| Pending count | Optional `onPendingCount` callback for a navigation badge |
 
 ---
 
@@ -77,9 +83,10 @@ Define `--status-away` in the host app to override the color.
 | `FriendSearch` | Standalone search input for adding friends by Short ID or nickname |
 | `FriendRequestCard` | Incoming and outgoing request card with accept, decline, cancel and menu actions |
 | `ChatWindow` | Polling chat view between two friends, with message input and auto-scroll |
-| `FriendActions` | TypeScript interface for the ten friend Server Actions a satellite must provide |
+| `FriendActions` | TypeScript interface for the fourteen friend Server Actions a satellite must provide |
 | `ChatActions` | TypeScript interface for the two chat Server Actions (optional, hides chat when omitted) |
 | `REPORT_REASONS` | Const array of valid report reason strings |
+| `usePresenceHeartbeat` | Hook that reports presence from an app layout, shared with `FriendList` so only one heartbeat runs |
 
 ---
 
