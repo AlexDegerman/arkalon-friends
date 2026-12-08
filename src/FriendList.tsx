@@ -21,9 +21,30 @@ const LIST_POLL_MS = 30000
 
 type View = 'friends' | 'requests' | 'blocked'
 
+// Full literal strings so Tailwind finds them in the built package
+const LAYOUT_CLASSES = {
+  page: {
+    root: '@container',
+    grid: 'grid gap-3 @2xl:grid-cols-[18rem_minmax(0,1fr)]',
+    list: '',
+    listOpen: 'hidden @2xl:flex',
+    detail: 'h-[32rem]',
+    detailIdle: 'hidden @2xl:flex'
+  },
+  drawer: {
+    root: '@container flex h-full flex-col p-3',
+    grid: 'grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3',
+    list: 'overflow-y-auto',
+    listOpen: 'hidden',
+    detail: 'h-full min-h-0',
+    detailIdle: 'hidden'
+  }
+}
+
 type FriendListProps = FriendActions &
   Partial<ChatActions> & {
     app: string
+    variant?: 'page' | 'drawer'
     className?: string
   }
 
@@ -44,6 +65,7 @@ export function FriendList({
   setNote,
   reportPresence,
   app,
+  variant = 'page',
   className = ''
 }: FriendListProps) {
   const [view, setView] = useState<View>('friends')
@@ -105,6 +127,7 @@ export function FriendList({
   const visibleFriends = showFilter ? filterFriends(friends, filter) : friends
   const groups = groupFriends(visibleFriends, app)
   const chatEnabled = Boolean(getMessages && sendMessage)
+  const styles = LAYOUT_CLASSES[variant]
   const selectedFriend = friends.find((f) => f.coreId === selectedId) ?? null
 
   const handleOpen = (friend: EnrichedFriend) => setSelectedId(friend.coreId)
@@ -198,11 +221,11 @@ export function FriendList({
   const requestCount = incoming.length + outgoing.length
 
   return (
-    <div className={`@container ${className}`}>
-      <div className="grid gap-3 @2xl:grid-cols-[18rem_minmax(0,1fr)]">
+    <div className={`${styles.root} ${className}`}>
+      <div className={styles.grid}>
         <div
-          className={`min-w-0 flex-col gap-3 ${
-            selectedFriend ? 'hidden @2xl:flex' : 'flex'
+          className={`min-w-0 flex-col gap-3 ${styles.list} ${
+            selectedFriend ? styles.listOpen : 'flex'
           }`}
         >
           {view === 'requests' ? (
@@ -294,15 +317,15 @@ export function FriendList({
 
         {chatEnabled && (
           <div
-            className={`h-[32rem] min-w-0 flex-col ${
-              selectedFriend ? 'flex' : 'hidden @2xl:flex'
+            className={`min-w-0 flex-col ${styles.detail} ${
+              selectedFriend ? 'flex' : styles.detailIdle
             }`}
           >
             {selectedFriend && getMessages && sendMessage ? (
               <ChatWindow
                 key={selectedFriend.coreId}
                 friend={selectedFriend}
-                stacked={false}
+                stacked={variant === 'drawer'}
                 getMessages={getMessages}
                 sendMessage={sendMessage}
                 markRead={handleMarkRead}
