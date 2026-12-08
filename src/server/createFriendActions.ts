@@ -23,6 +23,7 @@ export type FriendActionsConfig = {
   hubUrl: string
   secret: string
   app: string
+  // Must read the validated session, never client input, the hub trusts this coreId
   resolveCoreId: () => Promise<string | null>
 }
 
