@@ -7,7 +7,7 @@ import { ACCENT_BUTTON, FOCUS_RING } from './theme'
 import type { ActionResult } from './types'
 
 type AddFriendFormProps = {
-  onSend: (shortId: string) => Promise<ActionResult>
+  onSend: (query: string) => Promise<ActionResult>
 }
 
 export function AddFriendForm({ onSend }: AddFriendFormProps) {

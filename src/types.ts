@@ -62,7 +62,7 @@ export type FriendActions = {
     incoming: FriendRequest[]
     outgoing: FriendRequest[]
   }>
-  sendRequest: (shortId: string) => Promise<ActionResult>
+  sendRequest: (query: string) => Promise<ActionResult>
   respondToRequest: (
     requestId: string,
     accept: boolean

@@ -3,16 +3,21 @@ import type {
   ChatActions,
   ChatHistory,
   ChatSendResult,
+  EnrichedFriend,
   Friend,
   FriendActions,
+  FriendRequest,
+  FriendsMeta,
   FriendsSummary
 } from '../types'
 import { postHub } from './hubClient'
 
 const FAILURE_MESSAGE = 'Something went wrong. Try again.'
-const SIGNED_OUT_MESSAGE = 'You are not signed in.'
+const NETWORK_ERROR = 'Could not reach the network. Try again.'
+const SIGNED_OUT_MESSAGE = 'Not signed in.'
 
-class SignedOutError extends Error {}
+type FriendsResult = { friends: EnrichedFriend[]; meta: FriendsMeta }
+type PendingResult = { incoming: FriendRequest[]; outgoing: FriendRequest[] }
 
 export type FriendActionsConfig = {
   hubUrl: string
@@ -21,21 +26,19 @@ export type FriendActionsConfig = {
   resolveCoreId: () => Promise<string | null>
 }
 
-function failureMessage(error: unknown): string {
-  return error instanceof SignedOutError ? SIGNED_OUT_MESSAGE : FAILURE_MESSAGE
-}
-
 export function createFriendActions(
   config: FriendActionsConfig
 ): FriendActions & ChatActions {
   const hub = { hubUrl: config.hubUrl, secret: config.secret }
 
-  const query = async <T>(
+  // Signed-out callers get the fallback and never reach the hub
+  const read = async <T>(
     path: string,
+    fallback: T,
     body: Record<string, unknown> = {}
   ): Promise<T> => {
     const coreId = await config.resolveCoreId()
-    if (!coreId) throw new SignedOutError(SIGNED_OUT_MESSAGE)
+    if (!coreId) return fallback
     return postHub<T>(hub, path, { ...body, coreId })
   }
 
@@ -44,97 +47,110 @@ export function createFriendActions(
     body: Record<string, unknown> = {}
   ): Promise<ActionResult> => {
     try {
-      const result = await query<ActionResult>(path, body)
+      const coreId = await config.resolveCoreId()
+      if (!coreId) return { success: false, error: SIGNED_OUT_MESSAGE }
+      const result = await postHub<ActionResult>(hub, path, {
+        ...body,
+        coreId
+      })
       return result.success
         ? { success: true }
         : { success: false, error: result.error ?? FAILURE_MESSAGE }
-    } catch (error) {
-      return { success: false, error: failureMessage(error) }
+    } catch {
+      return { success: false, error: NETWORK_ERROR }
     }
+  }
+
+  const fire = async (
+    path: string,
+    body: Record<string, unknown>
+  ): Promise<void> => {
+    try {
+      const coreId = await config.resolveCoreId()
+      if (!coreId) return
+      await postHub(hub, path, { ...body, coreId })
+    } catch {}
   }
 
   return {
     getFriends: () =>
-      query<Awaited<ReturnType<FriendActions['getFriends']>>>(
+      read<FriendsResult>(
         '/api/friends/list',
-        { enrich: true }
+        { friends: [], meta: { limit: 0, count: 0 } },
+        { enrich: true, app: config.app }
       ),
 
     getPending: () =>
-      query<Awaited<ReturnType<FriendActions['getPending']>>>(
-        '/api/friends/pending'
-      ),
+      read<PendingResult>('/api/friends/pending', {
+        incoming: [],
+        outgoing: []
+      }),
 
-    getBlocked: async () => {
-      const result = await query<{ blocked: Friend[] }>('/api/friends/blocked')
-      return result.blocked
-    },
+    getBlocked: () => read<Friend[]>('/api/friends/blocked', []),
 
-    getSummary: () => query<FriendsSummary>('/api/friends/summary'),
+    getSummary: () =>
+      read<FriendsSummary>('/api/friends/summary', {
+        incomingRequests: 0,
+        unreadMessages: 0
+      }),
 
-    sendRequest: (shortId) => mutate('/api/friends/request', { shortId }),
+    sendRequest: (query) => mutate('/api/friends/request', { query }),
 
     respondToRequest: (requestId, accept) =>
       mutate('/api/friends/respond', { requestId, accept }),
 
     removeFriend: (coreId) =>
-      mutate('/api/friends/remove', { targetCoreId: coreId }),
+      mutate('/api/friends/remove', { otherCoreId: coreId }),
 
     cancelRequest: (requestId) => mutate('/api/friends/cancel', { requestId }),
 
     blockUser: (coreId) =>
-      mutate('/api/friends/block', { targetCoreId: coreId }),
+      mutate('/api/friends/block', { otherCoreId: coreId }),
 
     unblockUser: (coreId) =>
-      mutate('/api/friends/unblock', { targetCoreId: coreId }),
+      mutate('/api/friends/unblock', { otherCoreId: coreId }),
 
     reportUser: (coreId, reason, details) =>
       mutate('/api/friends/report', {
-        targetCoreId: coreId,
+        reportedCoreId: coreId,
         reason,
         details,
         source: config.app
       }),
 
     setNote: (coreId, note) =>
-      mutate('/api/friends/note/set', { targetCoreId: coreId, note }),
+      mutate('/api/friends/note/set', { friendCoreId: coreId, note }),
 
-    markRead: async (friendCoreId, messageId) => {
-      try {
-        await query('/api/friends/read', {
-          targetCoreId: friendCoreId,
-          messageId
-        })
-      } catch {}
-    },
+    markRead: (friendCoreId, messageId) =>
+      fire('/api/friends/read', { friendCoreId, messageId }),
 
-    reportPresence: async (isInteraction) => {
-      try {
-        await query('/api/friends/presence/heartbeat', {
-          app: config.app,
-          isInteraction
-        })
-      } catch {}
-    },
+    reportPresence: (isInteraction) =>
+      fire('/api/friends/presence/heartbeat', {
+        app: config.app,
+        isInteraction
+      }),
 
     getMessages: (coreId, afterId, beforeId) =>
-      query<ChatHistory>('/api/messages/history', {
-        targetCoreId: coreId,
-        afterId,
-        beforeId
-      }),
+      read<ChatHistory>(
+        '/api/messages/history',
+        { allowed: false, messages: [] },
+        { otherCoreId: coreId, afterId, beforeId }
+      ),
 
     sendMessage: async (coreId, body) => {
       try {
-        const result = await query<ChatSendResult>('/api/messages/send', {
-          targetCoreId: coreId,
-          body
-        })
+        const me = await config.resolveCoreId()
+        if (!me) return { success: false, error: SIGNED_OUT_MESSAGE }
+        const result = await postHub<ChatSendResult>(
+          hub,
+          '/api/messages/send',
+          { coreId: me, otherCoreId: coreId, body }
+        )
         return result.success
           ? { success: true, message: result.message }
           : { success: false, error: result.error ?? FAILURE_MESSAGE }
-      } catch (error) {
-        return { success: false, error: failureMessage(error) }
+      } catch {
+        return { success: false, error: NETWORK_ERROR }
       }
     }
   }

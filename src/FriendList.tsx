@@ -184,8 +184,8 @@ export function FriendList({
     return result
   }
 
-  const handleSend = async (shortId: string) => {
-    const result = await sendRequest(shortId)
+  const handleSend = async (query: string) => {
+    const result = await sendRequest(query)
     if (result.success) await settle()
     return result
   }
