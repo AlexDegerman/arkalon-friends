@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend } from './types'
+import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend, FriendsMeta } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
 import { FriendMenu } from './FriendMenu'
@@ -9,6 +9,7 @@ import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
 import { PresenceDot, PresenceLabel } from './Presence'
 import { MutualAppBadges } from './MutualAppBadges'
+import { UnreadBadge } from './UnreadBadge'
 
 type Tab = 'friends' | 'pending' | 'blocked'
 
@@ -35,6 +36,7 @@ export function FriendList({
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
   const [friends, setFriends] = useState<EnrichedFriend[]>([])
+  const [meta, setMeta] = useState<FriendsMeta | null>(null)
   const [incoming, setIncoming] = useState<FriendRequest[]>([])
   const [outgoing, setOutgoing] = useState<FriendRequest[]>([])
   const [blocked, setBlocked] = useState<Friend[]>([])
@@ -51,6 +53,7 @@ export function FriendList({
         getBlocked()
       ])
       setFriends(friendResult.friends)
+      setMeta(friendResult.meta)
       setIncoming(pending.incoming)
       setOutgoing(pending.outgoing)
       setBlocked(blockedList)
@@ -193,6 +196,11 @@ export function FriendList({
         </div>
       ) : tab === 'friends' ? (
         <div className="flex flex-col gap-2">
+          {meta && meta.count > 0 && (
+            <span className="text-xs text-text-muted">
+              {meta.count} / {meta.limit} friends
+            </span>
+          )}
           {friends.length === 0 ? (
             <div className="text-text-muted text-sm text-center py-8">
               No friends yet. Add someone by Short ID or nickname.
