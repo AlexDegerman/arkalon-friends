@@ -12,7 +12,7 @@ A shared friend list UI package for the Arkalon ecosystem, installed as `@alexde
 | Stack | React 19, TypeScript, Tailwind CSS v4, tsup |
 | Package | `@alexdegerman/arkalonfriends` on GitHub Packages (npm), CJS + ESM with TypeScript declarations |
 | Architecture | UI components live in this package. Friend data, logic and all mutations run on the Network hub through secret-protected internal APIs. Satellite apps pass Server Actions as props. |
-| Status | In development, ships with the first app that integrates it |
+| Status | In active development, rolling out across the Arkalon apps |
 | AI use | Code is LLM generated, described in How this was built |
 
 ---
@@ -23,20 +23,21 @@ One install gives any Arkalon app a full friend system. The package exports them
 
 | Feature | What it is |
 | --- | --- |
-| Friend list | Tabbed view of friends, pending requests and blocked players |
-| Add friend | Search by Short ID or nickname |
-| Friend requests | Send, accept, decline and cancel with mutual-request auto-accept |
+| Friend list | Friends grouped by where they are online, with a filter for larger lists |
+| Add friend | Collapsible form, add by Short ID or nickname |
+| Friend requests | Requests view with accept, decline and cancel, a banner when requests are waiting, mutual-request auto-accept |
 | Unfriend | Remove a friend with confirmation |
-| Block and unblock | Blocks are invisible to the blocked player, with a dedicated Blocked tab for management |
+| Block and unblock | Blocks are invisible to the blocked player, managed from a dedicated Blocked view |
 | Report | Reason selector (harassment, spam, inappropriate name, cheating, other) with optional details, rate limited server-side |
-| Private chat | Friends-only messaging with polling, 500 character limit, pause when tab is hidden |
-| Presence | Online, away or offline dot per friend, with the app they are in |
+| Private chat | Friends-only messaging with day separators, grouped messages and older messages on demand |
+| Presence | Online, away or offline per friend, shown by shape as well as color, with the app they are in or when they were last seen |
 | Mutual apps | Badges for the Arkalon apps both players use |
-| Unread messages | Dot or count on the friend row, cleared by opening the chat |
+| Unread messages | Count on the friend row, cleared by opening the chat |
 | Friend limit | Current friend count against the limit |
-| Friend notes | Private note per friend, 200 character limit |
-| Pending count | Optional `onPendingCount` callback for a navigation badge |
-| Live updates | The list reloads every 30 seconds and when the tab becomes visible again |
+| Friend notes | Private note per friend |
+| Summary | Request and unread counts for a navigation badge |
+| Layouts | Split pane on wide containers, stacked on narrow ones, and a slide-in drawer variant |
+| Live updates | The list and chat stay fresh through polling that pauses while the tab is hidden |
 
 ---
 
@@ -50,29 +51,25 @@ graph TD
     DB[(PostgreSQL 17)]
 
     App -->|Server Actions as props| Package
-    App -->|POST /api/friends/* and /api/messages/*, internal secret| Hub
-    Hub <-->|friendships, reports, messages| DB
+    App -->|Internal API| Hub
+    Hub <-->|Friend data| DB
     Package -->|Renders UI| App
 ```
 
 Design decisions:
 
-- **UI in a package, logic on the hub.** Components render in each app. Every mutation goes through the Network hub's internal APIs, so friend data has one source of truth and satellites never touch the friendships table directly.
+- **UI in a package, logic on the hub.** Components render in each app. Every mutation goes through the Network hub, so friend data has one source of truth and satellites never store friend data themselves.
 - **Server Actions as props.** Next.js Server Actions cannot be exported from npm packages, so the package accepts action functions as props. This keeps the package framework-portable and lets each satellite define its own error handling.
-- **Shared Tailwind tokens.** The package uses the ecosystem's shared `--color-*` CSS custom properties, so it matches each app's theme without any configuration.
-- **No container, no database.** The package adds no infrastructure. Satellites call the hub over the internal Docker network using the same secret-protected pattern as identity provisioning.
+- **Consistent error handling.** Failed loads show a retry state and failed actions show an inline message, so a network problem never breaks the list.
+- **Container-driven layout.** The list and the chat respond to the width of their container, not the screen, so the same component works as a page and as a drawer.
+- **Shared theme tokens.** The package uses the ecosystem's shared theme tokens, so it matches each app without any configuration.
+- **No container, no database.** The package adds no infrastructure of its own.
 
 ---
 
-## Theme tokens
+## Theming
 
-The package uses the shared `--color-*` tokens of the host app. The away presence dot reads one extra token, with amber (`#f59e0b`) as the fallback:
-
-```css
---color-status-away: var(--status-away, #f59e0b);
-```
-
-Define `--status-away` in the host app to override the color.
+The package reads the shared theme tokens of the host app. Accent and away colors have built-in fallbacks, so it renders correctly in any host.
 
 ---
 
@@ -80,14 +77,16 @@ Define `--status-away` in the host app to override the color.
 
 | Export | What it is |
 | --- | --- |
-| `FriendList` | Main component: tabs, search, request cards, chat window, block list |
-| `FriendSearch` | Standalone search input for adding friends by Short ID or nickname |
+| `FriendList` | Main component, takes the current app slug and an optional page or drawer variant |
+| `FriendsDrawer` | Slide-in panel that renders the friend list |
 | `FriendRequestCard` | Incoming and outgoing request card with accept, decline, cancel and menu actions |
-| `ChatWindow` | Polling chat view between two friends, with message input and auto-scroll |
-| `FriendActions` | TypeScript interface for the fourteen friend Server Actions a satellite must provide |
-| `ChatActions` | TypeScript interface for the two chat Server Actions (optional, hides chat when omitted) |
+| `ChatWindow` | Polling chat view between two friends |
+| `FriendActions` | TypeScript interface for the friend Server Actions a satellite provides |
+| `ChatActions` | TypeScript interface for the chat Server Actions (optional, hides chat when omitted) |
+| `ActionResult`, `FriendsSummary` | Result and summary types |
 | `REPORT_REASONS` | Const array of valid report reason strings |
-| `usePresenceHeartbeat` | Hook that reports presence from an app layout, shared with `FriendList` so only one heartbeat runs |
+| `usePresenceHeartbeat` | Hook that reports presence from an app layout, shared with the friend list so only one heartbeat runs |
+| `useFriendsSummary` | Hook for a navigation badge, shared with the friend list so only one poller runs |
 
 ---
 
