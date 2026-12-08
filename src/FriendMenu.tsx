@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { REPORT_REASONS } from './types'
-import type { Friend, NoteResult, ReportReason, ReportResult } from './types'
+import type { ActionResult, Friend, ReportReason } from './types'
 import { FriendNote } from './FriendNote'
+import { runAction } from './runAction'
 
 const REASON_LABELS: Record<ReportReason, string> = {
   harassment: 'Harassment',
@@ -21,14 +22,14 @@ const NOTE_ERROR_MS = 3000
 type FriendMenuProps = {
   friend: Friend
   note?: string
-  onSetNote?: (coreId: string, note: string) => Promise<NoteResult>
-  onRemove?: (coreId: string) => Promise<void>
-  onBlock: (coreId: string) => Promise<void>
+  onSetNote?: (coreId: string, note: string) => Promise<ActionResult>
+  onRemove?: (coreId: string) => Promise<ActionResult>
+  onBlock: (coreId: string) => Promise<ActionResult>
   onReport: (
     coreId: string,
     reason: ReportReason,
     details: string
-  ) => Promise<ReportResult>
+  ) => Promise<ActionResult>
 }
 
 const MENU_ITEM_CLASS =
@@ -179,8 +180,9 @@ export function FriendMenu({
           confirmLabel="Remove"
           destructive
           onConfirm={async () => {
-            await onRemove(friend.coreId)
-            closeDialog()
+            const result = await runAction(() => onRemove(friend.coreId))
+            if (result.success) closeDialog()
+            return result
           }}
           onCancel={closeDialog}
         />

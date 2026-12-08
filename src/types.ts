@@ -37,7 +37,12 @@ export type FriendsMeta = {
   count: number
 }
 
-export type NoteResult = { success: boolean; error?: string }
+export type ActionResult = { success: boolean; error?: string }
+
+export type FriendsSummary = {
+  incomingRequests: number
+  unreadMessages: number
+}
 
 export const REPORT_REASONS = [
   'harassment',
@@ -49,35 +54,33 @@ export const REPORT_REASONS = [
 
 export type ReportReason = (typeof REPORT_REASONS)[number]
 
-export type ReportResult = {
-  success: boolean
-  error?: string
-}
-
+// Getters throw on transport failure, mutations return ActionResult,
+// markRead and reportPresence never throw
 export type FriendActions = {
   getFriends: () => Promise<{ friends: EnrichedFriend[]; meta: FriendsMeta }>
   getPending: () => Promise<{
     incoming: FriendRequest[]
     outgoing: FriendRequest[]
   }>
-  sendRequest: (
-    shortId: string
-  ) => Promise<{ success: boolean; error?: string }>
-  respondToRequest: (requestId: string, accept: boolean) => Promise<void>
-  removeFriend: (coreId: string) => Promise<void>
-  cancelRequest: (requestId: string) => Promise<void>
-  blockUser: (coreId: string) => Promise<void>
-  unblockUser: (coreId: string) => Promise<void>
+  sendRequest: (shortId: string) => Promise<ActionResult>
+  respondToRequest: (
+    requestId: string,
+    accept: boolean
+  ) => Promise<ActionResult>
+  removeFriend: (coreId: string) => Promise<ActionResult>
+  cancelRequest: (requestId: string) => Promise<ActionResult>
+  blockUser: (coreId: string) => Promise<ActionResult>
+  unblockUser: (coreId: string) => Promise<ActionResult>
   getBlocked: () => Promise<Friend[]>
   reportUser: (
     coreId: string,
     reason: ReportReason,
     details: string
-  ) => Promise<ReportResult>
-  setNote: (coreId: string, note: string) => Promise<NoteResult>
+  ) => Promise<ActionResult>
+  setNote: (coreId: string, note: string) => Promise<ActionResult>
   markRead: (friendCoreId: string, messageId: string) => Promise<void>
   reportPresence: (isInteraction: boolean) => Promise<void>
-  getPendingCount: () => Promise<number>
+  getSummary: () => Promise<FriendsSummary>
 }
 
 export type ChatMessage = {
@@ -99,6 +102,10 @@ export type ChatSendResult = {
 }
 
 export type ChatActions = {
-  getMessages: (coreId: string, afterId?: string) => Promise<ChatHistory>
+  getMessages: (
+    coreId: string,
+    afterId?: string,
+    beforeId?: string
+  ) => Promise<ChatHistory>
   sendMessage: (coreId: string, body: string) => Promise<ChatSendResult>
 }

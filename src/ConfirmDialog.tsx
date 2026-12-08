@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { ActionResult } from './types'
 
 type ConfirmDialogProps = {
   title: string
@@ -10,7 +11,7 @@ type ConfirmDialogProps = {
   destructive?: boolean
   hideCancel?: boolean
   children?: ReactNode
-  onConfirm: () => Promise<void>
+  onConfirm: () => Promise<ActionResult | void>
   onCancel: () => void
 }
 
@@ -26,6 +27,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const titleId = useId()
 
   useEffect(() => {
@@ -39,8 +41,14 @@ export function ConfirmDialog({
 
   const handleConfirm = async () => {
     setBusy(true)
+    setError(null)
     try {
-      await onConfirm()
+      const result = await onConfirm()
+      if (result && !result.success) {
+        setError(result.error ?? 'Something went wrong. Try again.')
+      }
+    } catch {
+      setError('Could not reach the network. Try again.')
     } finally {
       setBusy(false)
     }
@@ -61,6 +69,11 @@ export function ConfirmDialog({
       </h2>
       <p className="mt-2 text-sm text-text-muted">{message}</p>
       {children}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-status-fail">
+          {error}
+        </p>
+      )}
       <div className="mt-4 flex justify-end gap-2">
         {!hideCancel && (
           <button

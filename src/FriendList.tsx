@@ -11,6 +11,7 @@ import { PresenceDot, PresenceLabel } from './Presence'
 import { MutualAppBadges } from './MutualAppBadges'
 import { UnreadBadge } from './UnreadBadge'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
+import { runAction } from './runAction'
 
 const LIST_POLL_MS = 30000
 
@@ -19,7 +20,6 @@ type Tab = 'friends' | 'pending' | 'blocked'
 type FriendListProps = FriendActions &
   Partial<ChatActions> & {
     className?: string
-    onPendingCount?: (count: number) => void
   }
 
 export function FriendList({
@@ -38,8 +38,6 @@ export function FriendList({
   markRead,
   setNote,
   reportPresence,
-  getPendingCount,
-  onPendingCount,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -52,12 +50,6 @@ export function FriendList({
   const [error, setError] = useState(false)
   const [chatWith, setChatWith] = useState<Friend | null>(null)
   const markReadRef = useRef<Promise<void>>(Promise.resolve())
-  // Held in a ref so an inline callback does not retrigger refresh
-  const onPendingCountRef = useRef(onPendingCount)
-
-  useEffect(() => {
-    onPendingCountRef.current = onPendingCount
-  }, [onPendingCount])
 
   const refresh = useCallback(
     async (silent = false) => {
@@ -73,18 +65,13 @@ export function FriendList({
         setOutgoing(pending.outgoing)
         setBlocked(blockedList)
         setError(false)
-        if (onPendingCountRef.current) {
-          getPendingCount()
-            .catch(() => pending.incoming.length)
-            .then((count) => onPendingCountRef.current?.(count))
-        }
       } catch {
         if (!silent) setError(true)
       } finally {
         setLoading(false)
       }
     },
-    [getFriends, getPending, getBlocked, getPendingCount]
+    [getFriends, getPending, getBlocked]
   )
 
   useEffect(() => {
@@ -109,28 +96,33 @@ export function FriendList({
   }, [chatWith, refresh])
 
   const handleRespond = async (requestId: string, accept: boolean) => {
-    await respondToRequest(requestId, accept)
+    const result = await runAction(() => respondToRequest(requestId, accept))
     await refresh()
+    return result
   }
 
   const handleRemove = async (coreId: string) => {
-    await removeFriend(coreId)
+    const result = await runAction(() => removeFriend(coreId))
     await refresh()
+    return result
   }
 
   const handleBlock = async (coreId: string) => {
-    await blockUser(coreId)
+    const result = await runAction(() => blockUser(coreId))
     await refresh()
+    return result
   }
 
   const handleCancel = async (requestId: string) => {
-    await cancelRequest(requestId)
+    const result = await runAction(() => cancelRequest(requestId))
     await refresh()
+    return result
   }
 
   const handleUnblock = async (coreId: string) => {
-    await unblockUser(coreId)
+    const result = await runAction(() => unblockUser(coreId))
     await refresh()
+    return result
   }
 
   const handleSetNote = async (coreId: string, note: string) => {

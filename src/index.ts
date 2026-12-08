@@ -3,8 +3,9 @@ export type {
   FriendRequest,
   FriendStatus,
   FriendActions,
+  ActionResult,
+  FriendsSummary,
   ReportReason,
-  ReportResult,
   ChatActions,
   ChatHistory,
   ChatMessage,
@@ -12,8 +13,7 @@ export type {
   PresenceStatus,
   PresenceInfo,
   EnrichedFriend,
-  FriendsMeta,
-  NoteResult
+  FriendsMeta
 } from './types'
 export { REPORT_REASONS } from './types'
 

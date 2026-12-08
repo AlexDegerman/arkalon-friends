@@ -2,19 +2,19 @@
 
 import { memo } from 'react'
 import { FriendMenu } from './FriendMenu'
-import type { FriendRequest, ReportReason, ReportResult } from './types'
+import type { ActionResult, FriendRequest, ReportReason } from './types'
 
 type FriendRequestCardProps = {
   request: FriendRequest
   direction: 'incoming' | 'outgoing'
   onRespond?: (requestId: string, accept: boolean) => void
   onCancel?: (requestId: string) => void
-  onBlock?: (coreId: string) => Promise<void>
+  onBlock?: (coreId: string) => Promise<ActionResult>
   onReport?: (
     coreId: string,
     reason: ReportReason,
     details: string
-  ) => Promise<ReportResult>
+  ) => Promise<ActionResult>
 }
 
 function FriendRequestCardBase({

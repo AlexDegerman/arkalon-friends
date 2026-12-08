@@ -1,10 +1,10 @@
 'use client'
 
-import type { Friend } from './types'
+import type { ActionResult, Friend } from './types'
 
 type BlockedListProps = {
   blocked: Friend[]
-  onUnblock: (coreId: string) => Promise<void>
+  onUnblock: (coreId: string) => Promise<ActionResult>
 }
 
 export function BlockedList({ blocked, onUnblock }: BlockedListProps) {
