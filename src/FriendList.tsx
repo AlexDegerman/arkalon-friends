@@ -55,7 +55,7 @@ export function FriendList({
   const [blocked, setBlocked] = useState<Friend[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [chatWith, setChatWith] = useState<Friend | null>(null)
+  const [chatWith, setChatWith] = useState<EnrichedFriend | null>(null)
   const markReadRef = useRef<Promise<void>>(Promise.resolve())
   const [filter, setFilter] = useState('')
 
@@ -199,11 +199,17 @@ export function FriendList({
     return (
       <div className={className}>
         <ChatWindow
+          key={chatWith.coreId}
           friend={chatWith}
+          stacked
           getMessages={getMessages}
           sendMessage={sendMessage}
           markRead={handleMarkRead}
           onClose={handleCloseChat}
+          onSetNote={handleSetNote}
+          onRemove={handleRemove}
+          onBlock={handleBlock}
+          onReport={reportUser}
         />
       </div>
     )

@@ -1,39 +1,60 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SyntheticEvent } from 'react'
-import type { ChatActions, ChatMessage, Friend, FriendActions } from './types'
-import { formatTime } from './format'
+import { ChatComposer } from './ChatComposer'
+import { ChatHeader } from './ChatHeader'
+import { MessageList } from './MessageList'
+import { refreshFriendsSummary } from './useFriendsSummary'
+import type {
+  ActionResult,
+  ChatActions,
+  ChatMessage,
+  EnrichedFriend,
+  FriendActions
+} from './types'
 
 const POLL_MS = 4000
 const MAX_MESSAGES = 200
-const MAX_LENGTH = 500
-const STICK_THRESHOLD_PX = 80
+const PAGE_SIZE = 50
 
 type ChatWindowProps = ChatActions & {
-  friend: Friend
+  friend: EnrichedFriend
+  stacked: boolean
   markRead?: FriendActions['markRead']
   onClose: () => void
+  onSetNote: FriendActions['setNote']
+  onRemove: FriendActions['removeFriend']
+  onBlock: FriendActions['blockUser']
+  onReport: FriendActions['reportUser']
 }
 
 export function ChatWindow({
   friend,
+  stacked,
   getMessages,
   sendMessage,
   markRead,
-  onClose
+  onClose,
+  onSetNote,
+  onRemove,
+  onBlock,
+  onReport
 }: ChatWindowProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [allowed, setAllowed] = useState(true)
-  const [draft, setDraft] = useState('')
-  const [sending, setSending] = useState(false)
-  const [sendError, setSendError] = useState<string | null>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const stickRef = useRef(true)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [olderError, setOlderError] = useState(false)
+  const messagesRef = useRef<ChatMessage[]>([])
+  const loadingOlderRef = useRef(false)
   // Cursor comes only from fetched results so own sends never skip a reply
   const cursorRef = useRef<string | undefined>(undefined)
+
+  useEffect(() => {
+    messagesRef.current = messages
+  }, [messages])
 
   const mergeMessages = useCallback((incoming: ChatMessage[]) => {
     if (incoming.length === 0) return
@@ -71,10 +92,13 @@ export function ChatWindow({
         if (cancelled) return
         setAllowed(result.allowed)
         if (!result.allowed) stopped = true
+        if (initial) setHasMore(result.messages.length >= PAGE_SIZE)
         const last = result.messages[result.messages.length - 1]
         if (last) {
           cursorRef.current = last.id
-          markRead?.(friend.coreId, last.id).catch(() => {})
+          markRead?.(friend.coreId, last.id)
+            .then(() => refreshFriendsSummary())
+            .catch(() => {})
         }
         mergeMessages(result.messages)
         setError(false)
@@ -95,100 +119,68 @@ export function ChatWindow({
     }
   }, [friend.coreId, getMessages, markRead, mergeMessages])
 
-  useEffect(() => {
-    const el = listRef.current
-    if (el && stickRef.current) el.scrollTop = el.scrollHeight
-  }, [messages])
+  const loadOlder = useCallback(async (): Promise<boolean> => {
+    const first = messagesRef.current[0]
+    if (!first || loadingOlderRef.current) return false
 
-  const handleScroll = () => {
-    const el = listRef.current
-    if (!el) return
-    stickRef.current =
-      el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD_PX
-  }
+    loadingOlderRef.current = true
+    setLoadingOlder(true)
+    setOlderError(false)
 
-  const handleSend = async (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const text = draft.trim()
-    if (!text || sending || !allowed) return
-
-    setSending(true)
-    setSendError(null)
     try {
-      const result = await sendMessage(friend.coreId, text)
-      if (result.success && result.message) {
-        mergeMessages([result.message])
-        setDraft('')
-        stickRef.current = true
-      } else {
-        setSendError(result.error ?? 'Could not send message')
+      const result = await getMessages(friend.coreId, undefined, first.id)
+      const known = new Set(messagesRef.current.map((m) => m.id))
+      const older = result.messages.filter((m) => !known.has(m.id))
+      setHasMore(result.messages.length >= PAGE_SIZE)
+      if (older.length === 0) return false
+
+      const merged = [...older, ...messagesRef.current]
+      const capped =
+        merged.length > MAX_MESSAGES ? merged.slice(0, MAX_MESSAGES) : merged
+      // Trimmed newest messages are fetched again by the next poll
+      if (capped.length < merged.length) {
+        cursorRef.current = capped[capped.length - 1].id
       }
+      setMessages(capped)
+      return true
     } catch {
-      setSendError('Could not send message')
+      setOlderError(true)
+      return false
     } finally {
-      setSending(false)
+      loadingOlderRef.current = false
+      setLoadingOlder(false)
     }
+  }, [friend.coreId, getMessages])
+
+  const handleSend = async (body: string): Promise<ActionResult> => {
+    const result = await sendMessage(friend.coreId, body)
+    if (!result.success) return { success: false, error: result.error }
+    if (result.message) mergeMessages([result.message])
+    return { success: true }
   }
 
   return (
-    <div className="flex h-96 flex-col rounded-lg border border-border-subtle bg-surface-panel">
-      <div className="flex items-center gap-2 border-b border-border-subtle p-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-md px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary focus-visible:outline"
-        >
-          Back
-        </button>
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-text-primary">
-            {friend.nickname}
-          </span>
-          <span className="text-xs text-text-muted">{friend.shortId}</span>
-        </div>
-      </div>
+    <div className="flex h-full min-h-0 flex-col rounded-lg border border-border-subtle bg-surface-panel">
+      <ChatHeader
+        friend={friend}
+        stacked={stacked}
+        onBack={onClose}
+        onSetNote={onSetNote}
+        onRemove={onRemove}
+        onBlock={onBlock}
+        onReport={onReport}
+      />
 
-      <div
-        ref={listRef}
-        onScroll={handleScroll}
-        role="log"
-        aria-live="polite"
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3"
-      >
-        {loading ? (
-          <div className="py-8 text-center text-sm text-text-muted">
-            Loading...
-          </div>
-        ) : messages.length === 0 ? (
-          <div className="py-8 text-center text-sm text-text-muted">
-            No messages yet. Say hello.
-          </div>
-        ) : (
-          messages.map((message) => {
-            const theirs = message.senderId === friend.coreId
-            return (
-              <div
-                key={message.id}
-                className={`flex max-w-5/6 flex-col rounded-lg px-3 py-2 ${
-                  theirs
-                    ? 'self-start bg-bg-elevated'
-                    : 'self-end bg-surface-card'
-                }`}
-              >
-                <span className="sr-only">
-                  {theirs ? friend.nickname : 'You'}:
-                </span>
-                <span className="whitespace-pre-wrap wrap-break-word text-sm text-text-primary">
-                  {message.body}
-                </span>
-                <span className="mt-1 text-xs text-text-muted">
-                  {formatTime(message.createdAt)}
-                </span>
-              </div>
-            )
-          })
-        )}
-      </div>
+      <MessageList
+        messages={messages}
+        friendId={friend.coreId}
+        nickname={friend.nickname}
+        loading={loading}
+        hasMore={hasMore}
+        loadingOlder={loadingOlder}
+        olderError={olderError}
+        onLoadOlder={loadOlder}
+      />
 
       {error && (
         <div role="status" className="px-3 pb-1 text-xs text-status-fail">
@@ -200,35 +192,12 @@ export function ChatWindow({
           You can no longer chat with this player.
         </div>
       )}
-      {sendError && (
-        <div role="alert" className="px-3 pb-1 text-xs text-status-fail">
-          {sendError}
-        </div>
-      )}
 
-      <form
-        onSubmit={handleSend}
-        className="flex gap-2 border-t border-border-subtle p-3"
-      >
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          maxLength={MAX_LENGTH}
-          disabled={!allowed}
-          placeholder="Write a message"
-          aria-label={`Message ${friend.nickname}`}
-          autoComplete="off"
-          className="min-w-0 flex-1 rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline disabled:opacity-50"
-        />
-        <button
-          type="submit"
-          disabled={sending || !allowed || draft.trim().length === 0}
-          className="rounded-md bg-surface-card px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-elevated disabled:opacity-50"
-        >
-          Send
-        </button>
-      </form>
+      <ChatComposer
+        nickname={friend.nickname}
+        disabled={!allowed}
+        onSend={handleSend}
+      />
     </div>
   )
 }
