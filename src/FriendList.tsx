@@ -309,7 +309,11 @@ export function FriendList({
           )}
         </div>
       ) : tab === 'blocked' ? (
-        <BlockedList blocked={blocked} onUnblock={handleUnblock} />
+        <BlockedList
+          blocked={blocked}
+          onUnblock={handleUnblock}
+          onBack={() => setTab('friends')}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {/* Incoming */}
