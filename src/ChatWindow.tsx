@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SyntheticEvent } from 'react'
 import type { ChatActions, ChatMessage, Friend, FriendActions } from './types'
 import { formatTime } from './format'
 
@@ -107,7 +107,7 @@ export function ChatWindow({
       el.scrollHeight - el.scrollTop - el.clientHeight < STICK_THRESHOLD_PX
   }
 
-  const handleSend = async (e: FormEvent) => {
+  const handleSend = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault()
     const text = draft.trim()
     if (!text || sending || !allowed) return

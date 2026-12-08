@@ -5,10 +5,13 @@ import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend,
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
 import { FriendRow } from './FriendRow'
+import { FriendSection } from './FriendSection'
 import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 import { runAction } from './runAction'
+import { getAppDisplayName } from './appNames'
+import { groupFriends } from './groupFriends'
 
 const LIST_POLL_MS = 30000
 
@@ -16,6 +19,7 @@ type Tab = 'friends' | 'pending' | 'blocked'
 
 type FriendListProps = FriendActions &
   Partial<ChatActions> & {
+    app: string
     className?: string
   }
 
@@ -35,6 +39,7 @@ export function FriendList({
   markRead,
   setNote,
   reportPresence,
+  app,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -91,6 +96,22 @@ export function FriendList({
       document.removeEventListener('visibilitychange', poll)
     }
   }, [chatWith, refresh])
+
+  const groups = groupFriends(friends, app)
+
+  const renderRow = (friend: (typeof friends)[number]) => (
+    <FriendRow
+      key={friend.coreId}
+      friend={friend}
+      selected={chatWith?.coreId === friend.coreId}
+      chatEnabled={Boolean(getMessages && sendMessage)}
+      onOpen={setChatWith}
+      onSetNote={handleSetNote}
+      onRemove={handleRemove}
+      onBlock={handleBlock}
+      onReport={reportUser}
+    />
+  )
 
   const handleRespond = async (requestId: string, accept: boolean) => {
     const result = await runAction(() => respondToRequest(requestId, accept))
@@ -244,19 +265,34 @@ export function FriendList({
               No friends yet. Add someone by Short ID or nickname.
             </div>
           ) : (
-            friends.map((friend) => (
-              <FriendRow
-                key={friend.coreId}
-                friend={friend}
-                selected={chatWith?.coreId === friend.coreId}
-                chatEnabled={Boolean(getMessages && sendMessage)}
-                onOpen={setChatWith}
-                onSetNote={handleSetNote}
-                onRemove={handleRemove}
-                onBlock={handleBlock}
-                onReport={reportUser}
-              />
-            ))
+            <>
+              {groups.inApp.length > 0 && (
+                <FriendSection
+                  label={`Online in ${getAppDisplayName(app)}`}
+                  count={groups.inApp.length}
+                >
+                  {groups.inApp.map(renderRow)}
+                </FriendSection>
+              )}
+              {groups.elsewhere.length > 0 && (
+                <FriendSection
+                  label="Online elsewhere"
+                  count={groups.elsewhere.length}
+                >
+                  {groups.elsewhere.map(renderRow)}
+                </FriendSection>
+              )}
+              {groups.offline.length > 0 && (
+                <FriendSection
+                  label="Offline"
+                  count={groups.offline.length}
+                  collapsible
+                  defaultCollapsed={groups.offline.length > 5}
+                >
+                  {groups.offline.map(renderRow)}
+                </FriendSection>
+              )}
+            </>
           )}
         </div>
       ) : tab === 'blocked' ? (
