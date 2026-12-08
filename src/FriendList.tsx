@@ -6,12 +6,14 @@ import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
 import { FriendRow } from './FriendRow'
 import { FriendSection } from './FriendSection'
+import { FriendFilter } from './FriendFilter'
 import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 import { runAction } from './runAction'
 import { getAppDisplayName } from './appNames'
 import { groupFriends } from './groupFriends'
+import { FILTER_MIN_FRIENDS, filterFriends } from './filterFriends'
 
 const LIST_POLL_MS = 30000
 
@@ -52,6 +54,7 @@ export function FriendList({
   const [error, setError] = useState(false)
   const [chatWith, setChatWith] = useState<Friend | null>(null)
   const markReadRef = useRef<Promise<void>>(Promise.resolve())
+  const [filter, setFilter] = useState('')
 
   const refresh = useCallback(
     async (silent = false) => {
@@ -97,7 +100,9 @@ export function FriendList({
     }
   }, [chatWith, refresh])
 
-  const groups = groupFriends(friends, app)
+  const showFilter = friends.length >= FILTER_MIN_FRIENDS
+  const visibleFriends = showFilter ? filterFriends(friends, filter) : friends
+  const groups = groupFriends(visibleFriends, app)
 
   const renderRow = (friend: (typeof friends)[number]) => (
     <FriendRow
@@ -266,6 +271,14 @@ export function FriendList({
             </div>
           ) : (
             <>
+              {showFilter && (
+                <FriendFilter value={filter} onChange={setFilter} />
+              )}
+              {showFilter && visibleFriends.length === 0 && (
+                <p className="py-4 text-center text-sm text-text-muted">
+                  No matches
+                </p>
+              )}
               {groups.inApp.length > 0 && (
                 <FriendSection
                   label={`Online in ${getAppDisplayName(app)}`}
