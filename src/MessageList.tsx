@@ -1,8 +1,8 @@
 'use client'
 
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useLayoutEffect, useRef } from 'react'
 import { formatDayLabel, formatTime } from './format'
-import { OWN_BUBBLE, THEIR_BUBBLE } from './theme'
+import { FOCUS_RING, OWN_BUBBLE, THEIR_BUBBLE } from './theme'
 import type { ChatMessage } from './types'
 
 const STICK_THRESHOLD_PX = 80
@@ -13,6 +13,10 @@ type MessageListProps = {
   friendId: string
   nickname: string
   loading: boolean
+  hasMore: boolean
+  loadingOlder: boolean
+  olderError: boolean
+  onLoadOlder: () => Promise<boolean>
 }
 
 function dayKey(iso: string): string {
@@ -33,19 +37,47 @@ export function MessageList({
   messages,
   friendId,
   nickname,
-  loading
+  loading,
+  hasMore,
+  loadingOlder,
+  olderError,
+  onLoadOlder
 }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null)
   const stickRef = useRef(true)
+  const anchorRef = useRef<{ offset: number; firstId?: string } | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = listRef.current
     if (!el) return
+
+    // Keep the same message in view after older ones are prepended
+    const anchor = anchorRef.current
+    if (anchor && messages[0]?.id !== anchor.firstId) {
+      el.scrollTop = el.scrollHeight - anchor.offset
+      anchorRef.current = null
+      return
+    }
+
     const last = messages[messages.length - 1]
     if (stickRef.current || last?.senderId !== friendId) {
       el.scrollTop = el.scrollHeight
     }
   }, [messages, friendId])
+
+  const handleLoadOlder = async () => {
+    const el = listRef.current
+    if (!el) return
+
+    anchorRef.current = {
+      offset: el.scrollHeight - el.scrollTop,
+      firstId: messages[0]?.id
+    }
+    stickRef.current = false
+
+    const added = await onLoadOlder()
+    if (!added) anchorRef.current = null
+  }
 
   const handleScroll = () => {
     const el = listRef.current
@@ -62,6 +94,23 @@ export function MessageList({
       aria-live="polite"
       className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-3"
     >
+      {!loading && hasMore && messages.length > 0 && (
+        <div className="flex flex-col items-center gap-1 pb-2">
+          <button
+            type="button"
+            onClick={handleLoadOlder}
+            disabled={loadingOlder}
+            className={`px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary disabled:opacity-50 ${FOCUS_RING}`}
+          >
+            {loadingOlder ? 'Loading' : 'Load older'}
+          </button>
+          {olderError && (
+            <p role="alert" className="text-xs text-status-fail">
+              Could not load older messages.
+            </p>
+          )}
+        </div>
+      )}
       {loading ? (
         <div className="py-8 text-center text-sm text-text-muted">
           Loading...
