@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
@@ -8,6 +8,7 @@ import { FriendMenu } from './FriendMenu'
 import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
 import { PresenceDot, PresenceLabel } from './Presence'
+import { MutualAppBadges } from './MutualAppBadges'
 
 type Tab = 'friends' | 'pending' | 'blocked'
 
@@ -29,6 +30,7 @@ export function FriendList({
   getBlocked,
   getMessages,
   sendMessage,
+  markRead,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -39,6 +41,7 @@ export function FriendList({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [chatWith, setChatWith] = useState<Friend | null>(null)
+  const markReadRef = useRef<Promise<void>>(Promise.resolve())
 
   const refresh = useCallback(async () => {
     try {
@@ -93,6 +96,27 @@ export function FriendList({
     await refresh()
   }
 
+  const handleMarkRead = useCallback(
+    (friendCoreId: string, messageId: string) => {
+      setFriends((prev) =>
+        prev.map((f) =>
+          f.coreId === friendCoreId ? { ...f, unreadCount: 0 } : f
+        )
+      )
+      const request = markRead(friendCoreId, messageId)
+      markReadRef.current = request.catch(() => {})
+      return request
+    },
+    [markRead]
+  )
+
+  const handleCloseChat = async () => {
+    setChatWith(null)
+    // Wait for the read marker so the refreshed unread count includes it
+    await markReadRef.current
+    await refresh()
+  }
+
   const pendingCount = incoming.length + outgoing.length
 
   if (chatWith && getMessages && sendMessage) {
@@ -102,7 +126,8 @@ export function FriendList({
           friend={chatWith}
           getMessages={getMessages}
           sendMessage={sendMessage}
-          onClose={() => setChatWith(null)}
+          markRead={handleMarkRead}
+          onClose={handleCloseChat}
         />
       </div>
     )
@@ -187,8 +212,10 @@ export function FriendList({
                     {friend.shortId}
                   </span>
                   <PresenceLabel presence={friend.presence} />
+                  <MutualAppBadges apps={friend.mutualApps} />
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <UnreadBadge count={friend.unreadCount} />
                   {getMessages && sendMessage && (
                     <button
                       onClick={() => setChatWith(friend)}

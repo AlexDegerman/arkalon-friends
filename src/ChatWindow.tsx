@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { ChatActions, ChatMessage, Friend } from './types'
+import type { ChatActions, ChatMessage, Friend, FriendActions } from './types'
 
 const POLL_MS = 4000
 const MAX_MESSAGES = 200
@@ -11,6 +11,7 @@ const STICK_THRESHOLD_PX = 80
 
 type ChatWindowProps = ChatActions & {
   friend: Friend
+  markRead?: FriendActions['markRead']
   onClose: () => void
 }
 
@@ -25,6 +26,7 @@ export function ChatWindow({
   friend,
   getMessages,
   sendMessage,
+  markRead,
   onClose
 }: ChatWindowProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -76,7 +78,10 @@ export function ChatWindow({
         setAllowed(result.allowed)
         if (!result.allowed) stopped = true
         const last = result.messages[result.messages.length - 1]
-        if (last) cursorRef.current = last.id
+        if (last) {
+          cursorRef.current = last.id
+          markRead?.(friend.coreId, last.id).catch(() => {})
+        }
         mergeMessages(result.messages)
         setError(false)
       } catch {
@@ -94,7 +99,7 @@ export function ChatWindow({
       cancelled = true
       if (timer) clearTimeout(timer)
     }
-  }, [friend.coreId, getMessages, mergeMessages])
+  }, [friend.coreId, getMessages, markRead, mergeMessages])
 
   useEffect(() => {
     const el = listRef.current
