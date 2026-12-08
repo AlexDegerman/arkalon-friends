@@ -10,6 +10,7 @@ import { ChatWindow } from './ChatWindow'
 import { PresenceDot, PresenceLabel } from './Presence'
 import { MutualAppBadges } from './MutualAppBadges'
 import { UnreadBadge } from './UnreadBadge'
+import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 
 type Tab = 'friends' | 'pending' | 'blocked'
 
@@ -33,6 +34,7 @@ export function FriendList({
   sendMessage,
   markRead,
   setNote,
+  reportPresence,
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
@@ -69,6 +71,8 @@ export function FriendList({
   useEffect(() => {
     refresh()
   }, [refresh])
+
+  usePresenceHeartbeat(reportPresence)
 
   const handleRespond = async (requestId: string, accept: boolean) => {
     await respondToRequest(requestId, accept)
