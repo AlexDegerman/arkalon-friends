@@ -7,7 +7,7 @@ import { FriendRequestCard } from './FriendRequestCard'
 import { FriendMenu } from './FriendMenu'
 import { BlockedList } from './BlockedList'
 import { ChatWindow } from './ChatWindow'
-import { PresenceDot, PresenceLabel } from './Presence'
+import { PresenceDot, PresenceLine } from './Presence'
 import { MutualAppBadges } from './MutualAppBadges'
 import { UnreadBadge } from './UnreadBadge'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
@@ -260,7 +260,7 @@ export function FriendList({
                   <span className="text-xs text-text-muted">
                     {friend.shortId}
                   </span>
-                  <PresenceLabel presence={friend.presence} />
+                  <PresenceLine presence={friend.presence} />
                   <MutualAppBadges apps={friend.mutualApps} />
                   {friend.note && (
                     <span className="truncate text-xs text-text-muted">

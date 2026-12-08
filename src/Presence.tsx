@@ -1,6 +1,7 @@
 'use client'
 
-import { getAppDisplayName } from './appNames'
+import { formatPresenceLine } from './format'
+import { AWAY_BORDER } from './theme'
 import type { PresenceInfo, PresenceStatus } from './types'
 
 const STATUS_LABELS: Record<PresenceStatus, string> = {
@@ -11,7 +12,7 @@ const STATUS_LABELS: Record<PresenceStatus, string> = {
 
 const STATUS_CLASSES: Record<PresenceStatus, string> = {
   online: 'bg-status-success',
-  away: 'bg-[var(--color-status-away,var(--status-away,#f59e0b))]',
+  away: `border-2 ${AWAY_BORDER}`,
   offline: 'border border-border-default'
 }
 
@@ -20,23 +21,20 @@ type PresenceProps = {
 }
 
 export function PresenceDot({ presence }: PresenceProps) {
-  if (!presence) return null
+  const status = presence?.status ?? 'offline'
 
   return (
     <span
       role="img"
-      aria-label={STATUS_LABELS[presence.status]}
-      className={`h-2 w-2 shrink-0 rounded-full ${STATUS_CLASSES[presence.status]}`}
+      aria-label={STATUS_LABELS[status]}
+      className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_CLASSES[status]}`}
     />
   )
 }
 
-export function PresenceLabel({ presence }: PresenceProps) {
-  if (!presence || presence.status === 'offline') return null
+export function PresenceLine({ presence }: PresenceProps) {
+  const text = formatPresenceLine(presence)
+  if (!text) return null
 
-  return (
-    <span className="text-xs text-text-muted">
-      in {getAppDisplayName(presence.app)}
-    </span>
-  )
+  return <span className="text-xs text-text-muted">{text}</span>
 }
