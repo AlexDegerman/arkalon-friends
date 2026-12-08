@@ -7,9 +7,11 @@ type ListHeaderProps = {
   count: number
   limit: number
   adding: boolean
+  requestCount: number
   blockedCount: number
   error: boolean
   onToggleAdd: () => void
+  onOpenRequests: () => void
   onOpenBlocked: () => void
   onRetry: () => void
 }
@@ -18,9 +20,11 @@ export function ListHeader({
   count,
   limit,
   adding,
+  requestCount,
   blockedCount,
   error,
   onToggleAdd,
+  onOpenRequests,
   onOpenBlocked,
   onRetry
 }: ListHeaderProps) {
@@ -49,10 +53,12 @@ export function ListHeader({
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-text-primary">
-          Friends{' '}
-          <span className="font-normal text-text-muted">
-            {count}/{limit}
-          </span>
+          Friends
+          {limit > 0 && (
+            <span className="ml-1 font-normal text-text-muted">
+              {count}/{limit}
+            </span>
+          )}
         </h2>
         <div className="flex items-center gap-1">
           <button
@@ -79,6 +85,17 @@ export function ListHeader({
                 role="menu"
                 className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-md border border-border-default bg-surface-card py-1 shadow-lg"
               >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onOpenRequests()
+                  }}
+                  className={`block w-full px-3 py-2 text-left text-sm text-text-primary ${ROW_HOVER} ${FOCUS_RING}`}
+                >
+                  Requests ({requestCount})
+                </button>
                 <button
                   type="button"
                   role="menuitem"

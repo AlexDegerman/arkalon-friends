@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend, FriendsMeta } from './types'
-import { FriendSearch } from './FriendSearch'
-import { FriendRequestCard } from './FriendRequestCard'
+import { AddFriendForm } from './AddFriendForm'
 import { FriendRow } from './FriendRow'
 import { FriendSection } from './FriendSection'
 import { FriendFilter } from './FriendFilter'
 import { BlockedList } from './BlockedList'
+import { ListHeader } from './ListHeader'
+import { RequestsBanner } from './RequestsBanner'
+import { RequestsView } from './RequestsView'
 import { ChatWindow } from './ChatWindow'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 import { runAction } from './runAction'
@@ -17,7 +19,7 @@ import { FILTER_MIN_FRIENDS, filterFriends } from './filterFriends'
 
 const LIST_POLL_MS = 30000
 
-type Tab = 'friends' | 'pending' | 'blocked'
+type View = 'friends' | 'requests' | 'blocked'
 
 type FriendListProps = FriendActions &
   Partial<ChatActions> & {
@@ -44,7 +46,8 @@ export function FriendList({
   app,
   className = ''
 }: FriendListProps) {
-  const [tab, setTab] = useState<Tab>('friends')
+  const [view, setView] = useState<View>('friends')
+  const [adding, setAdding] = useState(false)
   const [friends, setFriends] = useState<EnrichedFriend[]>([])
   const [meta, setMeta] = useState<FriendsMeta | null>(null)
   const [incoming, setIncoming] = useState<FriendRequest[]>([])
@@ -148,6 +151,12 @@ export function FriendList({
     return result
   }
 
+  const handleSend = async (shortId: string) => {
+    const result = await sendRequest(shortId)
+    if (result.success) await refresh(true)
+    return result
+  }
+
   const handleSetNote = async (coreId: string, note: string) => {
     const result = await setNote(coreId, note)
     if (result.success) {
@@ -184,7 +193,7 @@ export function FriendList({
     await refresh()
   }
 
-  const pendingCount = incoming.length + outgoing.length
+  const requestCount = incoming.length + outgoing.length
 
   if (chatWith && getMessages && sendMessage) {
     return (
@@ -202,75 +211,53 @@ export function FriendList({
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <FriendSearch sendRequest={sendRequest} onSent={refresh} />
-
-      {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-lg bg-bg-elevated">
-        <button
-          onClick={() => setTab('friends')}
-          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-            tab === 'friends'
-              ? 'bg-surface-card text-text-primary'
-              : 'text-text-muted hover:text-text-primary'
-          }`}
-        >
-          Friends ({friends.length})
-        </button>
-        <button
-          onClick={() => setTab('pending')}
-          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-            tab === 'pending'
-              ? 'bg-surface-card text-text-primary'
-              : 'text-text-muted hover:text-text-primary'
-          }`}
-        >
-          Pending{pendingCount > 0 ? ` (${pendingCount})` : ''}
-        </button>
-        <button
-          onClick={() => setTab('blocked')}
-          className={`flex-1 py-2 px-3 rounded-md text-sm font-medium transition-colors ${
-            tab === 'blocked'
-              ? 'bg-surface-card text-text-primary'
-              : 'text-text-muted hover:text-text-primary'
-          }`}
-        >
-          Blocked
-        </button>
-      </div>
-
-      {/* Content */}
-      {loading ? (
-        <div className="text-text-muted text-sm text-center py-8">
-          Loading...
-        </div>
-      ) : error ? (
-        <div
-          role="alert"
-          className="flex flex-col items-center gap-2 py-8 text-center"
-        >
-          <span className="text-sm text-status-fail">
-            Could not load your friends.
-          </span>
-          <button
-            onClick={handleRetry}
-            className="text-xs font-medium text-text-primary hover:underline px-2 py-1"
-          >
-            Retry
-          </button>
-        </div>
-      ) : tab === 'friends' ? (
-        <div className="flex flex-col gap-2">
-          {meta && meta.count > 0 && (
-            <span className="text-xs text-text-muted">
-              {meta.count} / {meta.limit} friends
-            </span>
-          )}
-          {friends.length === 0 ? (
-            <div className="text-text-muted text-sm text-center py-8">
-              No friends yet. Add someone by Short ID or nickname.
+      {view === 'requests' ? (
+        <RequestsView
+          incoming={incoming}
+          outgoing={outgoing}
+          onBack={() => setView('friends')}
+          onRespond={handleRespond}
+          onCancel={handleCancel}
+          onBlock={handleBlock}
+          onReport={reportUser}
+        />
+      ) : view === 'blocked' ? (
+        <BlockedList
+          blocked={blocked}
+          onUnblock={handleUnblock}
+          onBack={() => setView('friends')}
+        />
+      ) : (
+        <>
+          <RequestsBanner
+            count={incoming.length}
+            onOpen={() => setView('requests')}
+          />
+          <ListHeader
+            count={meta?.count ?? friends.length}
+            limit={meta?.limit ?? 0}
+            adding={adding}
+            requestCount={requestCount}
+            blockedCount={blocked.length}
+            error={error}
+            onToggleAdd={() => setAdding((value) => !value)}
+            onOpenRequests={() => setView('requests')}
+            onOpenBlocked={() => setView('blocked')}
+            onRetry={handleRetry}
+          />
+          {adding && <AddFriendForm onSend={handleSend} />}
+          {loading ? (
+            <div className="py-8 text-center text-sm text-text-muted">
+              Loading...
             </div>
+          ) : friends.length === 0 ? (
+            !error && (
+              <div className="py-8 text-center text-sm text-text-muted">
+                No friends yet. Add someone by Short ID or nickname.
+              </div>
+            )
           ) : (
-            <>
+            <div className="flex flex-col gap-2">
               {showFilter && (
                 <FriendFilter value={filter} onChange={setFilter} />
               )}
@@ -305,59 +292,9 @@ export function FriendList({
                   {groups.offline.map(renderRow)}
                 </FriendSection>
               )}
-            </>
-          )}
-        </div>
-      ) : tab === 'blocked' ? (
-        <BlockedList
-          blocked={blocked}
-          onUnblock={handleUnblock}
-          onBack={() => setTab('friends')}
-        />
-      ) : (
-        <div className="flex flex-col gap-4">
-          {/* Incoming */}
-          {incoming.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-text-muted uppercase tracking-wide">
-                Incoming
-              </span>
-              {incoming.map((req) => (
-                <FriendRequestCard
-                  key={req.id}
-                  request={req}
-                  direction="incoming"
-                  onRespond={handleRespond}
-                  onBlock={handleBlock}
-                  onReport={reportUser}
-                />
-              ))}
             </div>
           )}
-
-          {/* Outgoing */}
-          {outgoing.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-text-muted uppercase tracking-wide">
-                Outgoing
-              </span>
-              {outgoing.map((req) => (
-                <FriendRequestCard
-                  key={req.id}
-                  request={req}
-                  direction="outgoing"
-                  onCancel={handleCancel}
-                />
-              ))}
-            </div>
-          )}
-
-          {incoming.length === 0 && outgoing.length === 0 && (
-            <div className="text-text-muted text-sm text-center py-8">
-              No pending requests.
-            </div>
-          )}
-        </div>
+        </>
       )}
     </div>
   )
