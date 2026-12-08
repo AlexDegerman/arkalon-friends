@@ -55,7 +55,7 @@ export function FriendList({
   const [blocked, setBlocked] = useState<Friend[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [chatWith, setChatWith] = useState<EnrichedFriend | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const markReadRef = useRef<Promise<void>>(Promise.resolve())
   const [filter, setFilter] = useState('')
 
@@ -89,8 +89,6 @@ export function FriendList({
   usePresenceHeartbeat(reportPresence)
 
   useEffect(() => {
-    if (chatWith) return
-
     const poll = () => {
       if (!document.hidden) refresh(true)
     }
@@ -101,19 +99,23 @@ export function FriendList({
       clearInterval(timer)
       document.removeEventListener('visibilitychange', poll)
     }
-  }, [chatWith, refresh])
+  }, [refresh])
 
   const showFilter = friends.length >= FILTER_MIN_FRIENDS
   const visibleFriends = showFilter ? filterFriends(friends, filter) : friends
   const groups = groupFriends(visibleFriends, app)
+  const chatEnabled = Boolean(getMessages && sendMessage)
+  const selectedFriend = friends.find((f) => f.coreId === selectedId) ?? null
+
+  const handleOpen = (friend: EnrichedFriend) => setSelectedId(friend.coreId)
 
   const renderRow = (friend: (typeof friends)[number]) => (
     <FriendRow
       key={friend.coreId}
       friend={friend}
-      selected={chatWith?.coreId === friend.coreId}
-      chatEnabled={Boolean(getMessages && sendMessage)}
-      onOpen={setChatWith}
+      selected={selectedId === friend.coreId}
+      chatEnabled={chatEnabled}
+      onOpen={handleOpen}
       onSetNote={handleSetNote}
       onRemove={handleRemove}
       onBlock={handleBlock}
@@ -187,7 +189,7 @@ export function FriendList({
   )
 
   const handleCloseChat = async () => {
-    setChatWith(null)
+    setSelectedId(null)
     // Wait for the read marker so the refreshed unread count includes it
     await markReadRef.current
     await refresh()
@@ -195,113 +197,129 @@ export function FriendList({
 
   const requestCount = incoming.length + outgoing.length
 
-  if (chatWith && getMessages && sendMessage) {
-    return (
-      <div className={className}>
-        <ChatWindow
-          key={chatWith.coreId}
-          friend={chatWith}
-          stacked
-          getMessages={getMessages}
-          sendMessage={sendMessage}
-          markRead={handleMarkRead}
-          onClose={handleCloseChat}
-          onSetNote={handleSetNote}
-          onRemove={handleRemove}
-          onBlock={handleBlock}
-          onReport={reportUser}
-        />
-      </div>
-    )
-  }
-
   return (
-    <div className={`flex flex-col gap-3 ${className}`}>
-      {view === 'requests' ? (
-        <RequestsView
-          incoming={incoming}
-          outgoing={outgoing}
-          onBack={() => setView('friends')}
-          onRespond={handleRespond}
-          onCancel={handleCancel}
-          onBlock={handleBlock}
-          onReport={reportUser}
-        />
-      ) : view === 'blocked' ? (
-        <BlockedList
-          blocked={blocked}
-          onUnblock={handleUnblock}
-          onBack={() => setView('friends')}
-        />
-      ) : (
-        <>
-          <RequestsBanner
-            count={incoming.length}
-            onOpen={() => setView('requests')}
-          />
-          <ListHeader
-            count={meta?.count ?? friends.length}
-            limit={meta?.limit ?? 0}
-            adding={adding}
-            requestCount={requestCount}
-            blockedCount={blocked.length}
-            error={error}
-            onToggleAdd={() => setAdding((value) => !value)}
-            onOpenRequests={() => setView('requests')}
-            onOpenBlocked={() => setView('blocked')}
-            onRetry={handleRetry}
-          />
-          {adding && <AddFriendForm onSend={handleSend} />}
-          {loading ? (
-            <div className="py-8 text-center text-sm text-text-muted">
-              Loading...
-            </div>
-          ) : friends.length === 0 ? (
-            !error && (
-              <div className="py-8 text-center text-sm text-text-muted">
-                No friends yet. Add someone by Short ID or nickname.
-              </div>
-            )
+    <div className={`@container ${className}`}>
+      <div className="grid gap-3 @2xl:grid-cols-[18rem_minmax(0,1fr)]">
+        <div
+          className={`min-w-0 flex-col gap-3 ${
+            selectedFriend ? 'hidden @2xl:flex' : 'flex'
+          }`}
+        >
+          {view === 'requests' ? (
+            <RequestsView
+              incoming={incoming}
+              outgoing={outgoing}
+              onBack={() => setView('friends')}
+              onRespond={handleRespond}
+              onCancel={handleCancel}
+              onBlock={handleBlock}
+              onReport={reportUser}
+            />
+          ) : view === 'blocked' ? (
+            <BlockedList
+              blocked={blocked}
+              onUnblock={handleUnblock}
+              onBack={() => setView('friends')}
+            />
           ) : (
-            <div className="flex flex-col gap-2">
-              {showFilter && (
-                <FriendFilter value={filter} onChange={setFilter} />
+            <>
+              <RequestsBanner
+                count={incoming.length}
+                onOpen={() => setView('requests')}
+              />
+              <ListHeader
+                count={meta?.count ?? friends.length}
+                limit={meta?.limit ?? 0}
+                adding={adding}
+                requestCount={requestCount}
+                blockedCount={blocked.length}
+                error={error}
+                onToggleAdd={() => setAdding((value) => !value)}
+                onOpenRequests={() => setView('requests')}
+                onOpenBlocked={() => setView('blocked')}
+                onRetry={handleRetry}
+              />
+              {adding && <AddFriendForm onSend={handleSend} />}
+              {loading ? (
+                <div className="py-8 text-center text-sm text-text-muted">
+                  Loading...
+                </div>
+              ) : friends.length === 0 ? (
+                !error && (
+                  <div className="py-8 text-center text-sm text-text-muted">
+                    No friends yet. Add someone by Short ID or nickname.
+                  </div>
+                )
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {showFilter && (
+                    <FriendFilter value={filter} onChange={setFilter} />
+                  )}
+                  {showFilter && visibleFriends.length === 0 && (
+                    <p className="py-4 text-center text-sm text-text-muted">
+                      No matches
+                    </p>
+                  )}
+                  {groups.inApp.length > 0 && (
+                    <FriendSection
+                      label={`Online in ${getAppDisplayName(app)}`}
+                      count={groups.inApp.length}
+                    >
+                      {groups.inApp.map(renderRow)}
+                    </FriendSection>
+                  )}
+                  {groups.elsewhere.length > 0 && (
+                    <FriendSection
+                      label="Online elsewhere"
+                      count={groups.elsewhere.length}
+                    >
+                      {groups.elsewhere.map(renderRow)}
+                    </FriendSection>
+                  )}
+                  {groups.offline.length > 0 && (
+                    <FriendSection
+                      label="Offline"
+                      count={groups.offline.length}
+                      collapsible
+                      defaultCollapsed={groups.offline.length > 5}
+                    >
+                      {groups.offline.map(renderRow)}
+                    </FriendSection>
+                  )}
+                </div>
               )}
-              {showFilter && visibleFriends.length === 0 && (
-                <p className="py-4 text-center text-sm text-text-muted">
-                  No matches
-                </p>
-              )}
-              {groups.inApp.length > 0 && (
-                <FriendSection
-                  label={`Online in ${getAppDisplayName(app)}`}
-                  count={groups.inApp.length}
-                >
-                  {groups.inApp.map(renderRow)}
-                </FriendSection>
-              )}
-              {groups.elsewhere.length > 0 && (
-                <FriendSection
-                  label="Online elsewhere"
-                  count={groups.elsewhere.length}
-                >
-                  {groups.elsewhere.map(renderRow)}
-                </FriendSection>
-              )}
-              {groups.offline.length > 0 && (
-                <FriendSection
-                  label="Offline"
-                  count={groups.offline.length}
-                  collapsible
-                  defaultCollapsed={groups.offline.length > 5}
-                >
-                  {groups.offline.map(renderRow)}
-                </FriendSection>
-              )}
-            </div>
+            </>
           )}
-        </>
-      )}
+        </div>
+
+        {chatEnabled && (
+          <div
+            className={`h-[32rem] min-w-0 flex-col ${
+              selectedFriend ? 'flex' : 'hidden @2xl:flex'
+            }`}
+          >
+            {selectedFriend && getMessages && sendMessage ? (
+              <ChatWindow
+                key={selectedFriend.coreId}
+                friend={selectedFriend}
+                stacked={false}
+                getMessages={getMessages}
+                sendMessage={sendMessage}
+                markRead={handleMarkRead}
+                onClose={handleCloseChat}
+                onSetNote={handleSetNote}
+                onRemove={handleRemove}
+                onBlock={handleBlock}
+                onReport={reportUser}
+              />
+            ) : (
+              <div className="flex flex-1 items-center justify-center rounded-lg border border-border-subtle p-6 text-sm text-text-muted">
+                Select a friend to chat
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

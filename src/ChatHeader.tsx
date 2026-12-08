@@ -31,16 +31,16 @@ export function ChatHeader({
 }: ChatHeaderProps) {
   return (
     <div className="flex items-center gap-2 border-b border-border-subtle p-3">
-      {stacked && (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to friends"
-          className={`rounded-md px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary ${FOCUS_RING}`}
-        >
-          Back
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label="Back to friends"
+        className={`rounded-md px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary ${FOCUS_RING} ${
+          stacked ? '' : '@2xl:hidden'
+        }`}
+      >
+        Back
+      </button>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-1.5 text-sm font-medium text-text-primary">
           <PresenceDot presence={friend.presence} />
