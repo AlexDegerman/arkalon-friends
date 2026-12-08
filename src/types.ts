@@ -14,6 +14,31 @@ export type FriendRequest = {
   createdAt: string
 }
 
+export type PresenceStatus = 'online' | 'away' | 'offline'
+
+export type PresenceInfo = {
+  status: PresenceStatus
+  app: string
+  lastSeen: string
+}
+
+export type EnrichedFriend = {
+  coreId: string
+  shortId: string
+  nickname: string
+  presence: PresenceInfo | null
+  mutualApps: string[]
+  unreadCount: number
+  note: string
+}
+
+export type FriendsMeta = {
+  limit: number
+  count: number
+}
+
+export type NoteResult = { success: boolean; error?: string }
+
 export const REPORT_REASONS = [
   'harassment',
   'spam',
@@ -30,7 +55,7 @@ export type ReportResult = {
 }
 
 export type FriendActions = {
-  getFriends: () => Promise<Friend[]>
+  getFriends: () => Promise<{ friends: EnrichedFriend[]; meta: FriendsMeta }>
   getPending: () => Promise<{
     incoming: FriendRequest[]
     outgoing: FriendRequest[]
@@ -49,6 +74,10 @@ export type FriendActions = {
     reason: ReportReason,
     details: string
   ) => Promise<ReportResult>
+  setNote: (coreId: string, note: string) => Promise<NoteResult>
+  markRead: (friendCoreId: string, messageId: string) => Promise<void>
+  reportPresence: (isInteraction: boolean) => Promise<void>
+  getPendingCount: () => Promise<number>
 }
 
 export type ChatMessage = {

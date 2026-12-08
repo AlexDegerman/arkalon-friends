@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import type { Friend, FriendRequest, FriendActions, ChatActions } from './types'
+import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend } from './types'
 import { FriendSearch } from './FriendSearch'
 import { FriendRequestCard } from './FriendRequestCard'
 import { FriendMenu } from './FriendMenu'
@@ -31,7 +31,7 @@ export function FriendList({
   className = ''
 }: FriendListProps) {
   const [tab, setTab] = useState<Tab>('friends')
-  const [friends, setFriends] = useState<Friend[]>([])
+  const [friends, setFriends] = useState<EnrichedFriend[]>([])
   const [incoming, setIncoming] = useState<FriendRequest[]>([])
   const [outgoing, setOutgoing] = useState<FriendRequest[]>([])
   const [blocked, setBlocked] = useState<Friend[]>([])
@@ -41,12 +41,12 @@ export function FriendList({
 
   const refresh = useCallback(async () => {
     try {
-      const [friendList, pending, blockedList] = await Promise.all([
+      const [friendResult, pending, blockedList] = await Promise.all([
         getFriends(),
         getPending(),
         getBlocked()
       ])
-      setFriends(friendList)
+      setFriends(friendResult.friends)
       setIncoming(pending.incoming)
       setOutgoing(pending.outgoing)
       setBlocked(blockedList)

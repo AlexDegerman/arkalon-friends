@@ -8,7 +8,12 @@ export type {
   ChatActions,
   ChatHistory,
   ChatMessage,
-  ChatSendResult
+  ChatSendResult,
+  PresenceStatus,
+  PresenceInfo,
+  EnrichedFriend,
+  FriendsMeta,
+  NoteResult
 } from './types'
 export { REPORT_REASONS } from './types'
 
