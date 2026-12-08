@@ -18,6 +18,7 @@ export type {
 export { REPORT_REASONS } from './types'
 
 export { FriendList } from './FriendList'
+export { FriendsDrawer } from './FriendsDrawer'
 export { FriendRequestCard } from './FriendRequestCard'
 export { ChatWindow } from './ChatWindow'
 export { usePresenceHeartbeat } from './usePresenceHeartbeat'
