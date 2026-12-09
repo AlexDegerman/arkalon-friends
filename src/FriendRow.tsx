@@ -66,7 +66,11 @@ export function FriendRow({
             {nameContent}
           </span>
         )}
-        <span className="text-xs text-text-muted">{friend.shortId}</span>
+        {friend.note && (
+          <span className="truncate text-xs text-text-muted">
+            {friend.note}
+          </span>
+        )}
         <PresenceLine presence={friend.presence} />
       </div>
       <div className="relative flex shrink-0 items-center gap-1">

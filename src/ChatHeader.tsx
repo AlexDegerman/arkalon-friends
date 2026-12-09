@@ -46,6 +46,11 @@ export function ChatHeader({
           <PresenceDot presence={friend.presence} />
           <span className="truncate">{friend.nickname}</span>
         </span>
+        {friend.note && (
+          <span className="truncate text-xs text-text-muted">
+            {friend.note}
+          </span>
+        )}
         <PresenceLine presence={friend.presence} />
         <MutualAppBadges apps={friend.mutualApps} />
       </div>
