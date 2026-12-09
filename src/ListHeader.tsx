@@ -14,6 +14,7 @@ type ListHeaderProps = {
   onOpenRequests: () => void
   onOpenBlocked: () => void
   onRetry: () => void
+  onClose?: () => void
 }
 
 export function ListHeader({
@@ -26,7 +27,8 @@ export function ListHeader({
   onToggleAdd,
   onOpenRequests,
   onOpenBlocked,
-  onRetry
+  onRetry,
+  onClose
 }: ListHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -110,6 +112,24 @@ export function ListHeader({
               </div>
             )}
           </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close friends"
+              className={`rounded-md px-2 py-2 text-text-muted ${ROW_HOVER} ${FOCUS_RING}`}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4">
+                <path
+                  d="M3 3l10 10M13 3L3 13"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
       {error && (

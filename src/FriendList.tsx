@@ -1,7 +1,14 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import type { Friend, FriendRequest, FriendActions, ChatActions, EnrichedFriend, FriendsMeta } from './types'
+import type {
+  Friend,
+  FriendRequest,
+  FriendActions,
+  ChatActions,
+  EnrichedFriend,
+  FriendsMeta
+} from './types'
 import { AddFriendForm } from './AddFriendForm'
 import { FriendRow } from './FriendRow'
 import { FriendSection } from './FriendSection'
@@ -47,6 +54,7 @@ type FriendListProps = FriendActions &
     app: string
     variant?: 'page' | 'drawer'
     className?: string
+    onClose?: () => void
   }
 
 export function FriendList({
@@ -68,7 +76,8 @@ export function FriendList({
   getSummary,
   app,
   variant = 'page',
-  className = ''
+  className = '',
+  onClose
 }: FriendListProps) {
   const [view, setView] = useState<View>('friends')
   const [adding, setAdding] = useState(false)
@@ -269,6 +278,7 @@ export function FriendList({
                 onOpenRequests={() => setView('requests')}
                 onOpenBlocked={() => setView('blocked')}
                 onRetry={handleRetry}
+                onClose={onClose}
               />
               {adding && <AddFriendForm onSend={handleSend} />}
               {loading ? (
