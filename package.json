@@ -1,6 +1,6 @@
 {
   "name": "@alexdegerman/arkalonfriends",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Shared friend list UI components for the Arkalon ecosystem",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
