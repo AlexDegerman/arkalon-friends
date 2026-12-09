@@ -14,6 +14,8 @@ import type {
 } from './types'
 
 const POLL_MS = 4000
+const FAST_POLL_MS = 2000
+const ACTIVE_MS = 2 * 60 * 1000
 const MAX_MESSAGES = 200
 const PAGE_SIZE = 50
 
@@ -76,7 +78,10 @@ export function ChatWindow({
 
     const schedule = () => {
       if (cancelled || stopped) return
-      timer = setTimeout(() => tick(false), POLL_MS)
+      const last = messagesRef.current[messagesRef.current.length - 1]
+      const active =
+        last && Date.now() - new Date(last.createdAt).getTime() < ACTIVE_MS
+      timer = setTimeout(() => tick(false), active ? FAST_POLL_MS : POLL_MS)
     }
 
     const tick = async (initial: boolean) => {
