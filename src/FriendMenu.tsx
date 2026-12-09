@@ -131,7 +131,12 @@ export function FriendMenu({
           }`}
         >
           {onSetNote && (
-            <FriendNote note={note} error={noteError} onSave={saveNote} />
+            <>
+              <p className="px-2 py-1 text-xs text-text-muted">
+                ID {friend.shortId}
+              </p>
+              <FriendNote note={note} error={noteError} onSave={saveNote} />
+            </>
           )}
           <div role="menu">
             <button
