@@ -2,7 +2,11 @@
 
 A shared friend list UI package for the Arkalon ecosystem, installed as `@alexdegerman/arkalonfriends` via GitHub Packages. It gives every app the same friend list, chat and moderation features with a single import, while the Network hub owns all friend data and logic.
 
-**Part of:** [Arkalon Network](https://network.rpsleague.fi)
+**Part of:** [Arkalon Network](https://network.rpsleague.fi/?utm_source=github)
+
+<p align="center">
+  <img src="./assets/friends-long.gif" width="640" alt="Two players adding each other and chatting across two Arkalon apps" />
+</p>
 
 ## At a glance
 
