@@ -23,6 +23,7 @@ One install gives any Arkalon app a full friend system. The package exports them
 
 | Feature | What it is |
 | --- | --- |
+| Own profile | Your name, Short ID with a copy button and status at the top of the list |
 | Friend list | Friends grouped by where they are online, with a filter for larger lists |
 | Add friend | Collapsible form, add by Short ID or nickname |
 | Friend requests | Requests view with accept, decline and cancel, a banner when requests are waiting, mutual-request auto-accept |

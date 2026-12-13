@@ -16,7 +16,11 @@ const FAILURE_MESSAGE = 'Something went wrong. Try again.'
 const NETWORK_ERROR = 'Could not reach the network. Try again.'
 const SIGNED_OUT_MESSAGE = 'Not signed in.'
 
-type FriendsResult = { friends: EnrichedFriend[]; meta: FriendsMeta }
+type FriendsResult = {
+  friends: EnrichedFriend[]
+  meta: FriendsMeta
+  me?: Friend | null
+}
 type PendingResult = { incoming: FriendRequest[]; outgoing: FriendRequest[] }
 
 export type FriendActionsConfig = {

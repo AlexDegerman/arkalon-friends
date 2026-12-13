@@ -57,7 +57,11 @@ export type ReportReason = (typeof REPORT_REASONS)[number]
 // Getters throw on transport failure, mutations return ActionResult,
 // markRead and reportPresence never throw
 export type FriendActions = {
-  getFriends: () => Promise<{ friends: EnrichedFriend[]; meta: FriendsMeta }>
+  getFriends: () => Promise<{
+    friends: EnrichedFriend[]
+    meta: FriendsMeta
+    me?: Friend | null
+  }>
   getPending: () => Promise<{
     incoming: FriendRequest[]
     outgoing: FriendRequest[]

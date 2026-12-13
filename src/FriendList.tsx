@@ -17,6 +17,7 @@ import { BlockedList } from './BlockedList'
 import { ListHeader } from './ListHeader'
 import { RequestsBanner } from './RequestsBanner'
 import { RequestsView } from './RequestsView'
+import { SelfHeader } from './SelfHeader'
 import { ChatWindow } from './ChatWindow'
 import { usePresenceHeartbeat } from './usePresenceHeartbeat'
 import { refreshFriendsSummary, useFriendsSummary } from './useFriendsSummary'
@@ -89,6 +90,7 @@ export function FriendList({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [me, setMe] = useState<Friend | null>(null)
   const markReadRef = useRef<Promise<void>>(Promise.resolve())
   const [filter, setFilter] = useState('')
 
@@ -102,6 +104,7 @@ export function FriendList({
         ])
         setFriends(friendResult.friends)
         setMeta(friendResult.meta)
+        setMe(friendResult.me ?? null)
         setIncoming(pending.incoming)
         setOutgoing(pending.outgoing)
         setBlocked(blockedList)
@@ -263,6 +266,7 @@ export function FriendList({
             />
           ) : (
             <>
+              {me && <SelfHeader me={me} app={app} />}
               <RequestsBanner
                 count={incoming.length}
                 onOpen={() => setView('requests')}
