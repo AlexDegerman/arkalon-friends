@@ -5,7 +5,9 @@ A shared friend list UI package for the Arkalon ecosystem, installed as `@alexde
 **Part of:** [Arkalon Network](https://network.rpsleague.fi/?utm_source=github)
 
 <p align="center">
-  <img src="./assets/friends-long.gif" width="640" alt="Two players adding each other and chatting across two Arkalon apps" />
+  <img src="./assets/friends-short.gif" width="640" alt="Two players chatting across two Arkalon apps" />
+  <br />
+  <a href="https://network.rpsleague.fi/friends-long.mp4">Watch the full flow: add, accept and chat</a>
 </p>
 
 ## At a glance
